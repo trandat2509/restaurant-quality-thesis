@@ -16,6 +16,10 @@ jobs:
     steps:
       - name: Lay ma nguon
         uses: actions/checkout@v7
+        with:
+          # Khong co dong nay thi tep LFS chi la con tro, SHA256 khong khop
+          # manifest va app bao "tep bi sua" -> kiem tra that bai oan.
+          lfs: true
 
       - name: Chuan bi Python
         uses: actions/setup-python@v7
