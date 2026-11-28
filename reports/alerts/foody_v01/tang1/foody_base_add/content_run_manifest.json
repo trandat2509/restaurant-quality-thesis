@@ -1,0 +1,93 @@
+{
+  "version": "foody_content_alerts_unified_v01",
+  "status": "complete",
+  "created_at_utc": "2026-11-21T11:04:43.923577+00:00",
+  "output_layout_version": 3,
+  "signature": {
+    "version": "foody_content_alerts_unified_v01",
+    "config_sha256": "bafdb3d186e87b8db971dc6ac1393a46295bece418c1ccedf528baf11c3143ca",
+    "program_sha256": "8f55e7d372f94c1647c4896d1cdf641498acc67379fd9d0a545d309d3295ce46",
+    "system_manifest_sha256": "5d33d703735c788b8e4a65a38c52aa539e7d2f25feda761533780de3a7a5ccd0",
+    "system_outputs_sha256": {
+      "reviews_master.csv": "bf5e7ea60b66859c3ec203861fe6113124c9a236248dfa25757565f0831d88bb",
+      "aspect_inputs.csv": "e267386725dab56208ba992468d0497667bd77819d3db8e73bb24573ddc93228",
+      "a8_inputs.csv": "7891c65fac23d4b7495692b5f0ae65f99568d62a7104209b50432a56f004fc43",
+      "update_plan.json": "c2e2673ea33360c161ef8c494de3fd5586fddd08d88653834a5eaf7319faf04e",
+      "tier2_input_contract.json": "0009ecd0072c0cb72f372f21b72dd78a4d08a83a662bdf71bc592ef6f29cbe6d",
+      "inputs/batch.json": "5683b260511af889684236596d4c4df0811914d4e9e8c33559850e567b0b4562",
+      "inputs/manual_file.csv": "a03d9a16177b29c1eea8c03a5749dedb21bbdcfce417e7703e497e02cb6ca60c",
+      "inputs/predictions_file.csv": "043d298e5cb67022614f78eaa9696124a5746f02b1041298f09c7d2ecf5e5960",
+      "inputs/evidence_file.csv": "22e8a7cc479cc2fa643d1e398d487650a7b2b56132e8f5f14aedc7ae7941cafa",
+      "inputs/model_profile_file.json": "e184fec384ab387dc2b55fc7b1b57596bcdbb8e11266bb507aeaf1f839e16647",
+      "inputs/evidence_profile_file.json": "b18763ab68591627c3acd7759f409519b85b7524b40aefc5d9f38e737d236925",
+      "inputs/source_manifest_file.json": "8ca88e17fe763acbc97f50241a786489e1f0b9da166153ab812a0833d0160ccd"
+    },
+    "master_sha256": "bf5e7ea60b66859c3ec203861fe6113124c9a236248dfa25757565f0831d88bb",
+    "system_reader_sha256": "8264418cd8eaab9288cf2c92910c66becc0c4ffb13341305e536e995991dfc80",
+    "update_reader_sha256": "d93aa910570e39d82df1991fefe92a786934d0928de33552579055e5bea9cda8",
+    "common_reader_sha256": "3664bc68c32e2cf6d9f04649dc2bafe2ed4ab7b1afba64785ad1de5a39a4bc41"
+  },
+  "summary": {
+    "input_aspect_pairs": 281232,
+    "aspect_reflections": 33674,
+    "needs_manual_review": 28196,
+    "a8_alerts": 377,
+    "total_alert_rows": 34051,
+    "unique_reviews_with_alert": 20458,
+    "by_aspect": {
+      "A1": 3724,
+      "A2": 3609,
+      "A3": 12862,
+      "A4": 5557,
+      "A5": 1914,
+      "A6": 4404,
+      "A7": 1604
+    },
+    "aspect_sentiment_sources": {
+      "model": 17933,
+      "manual": 15741
+    },
+    "aspect_severity_counts": {
+      "unknown": 25804,
+      "light": 7599,
+      "serious": 271
+    },
+    "a8_by_status": {
+      "CAN_XEM_XET": 219,
+      "DA_DUYET": 158
+    },
+    "review_reason_counts": {
+      "ambiguous_manual_position": 23,
+      "evidence_needs_review": 17956,
+      "evidence_requires_context_review": 9421,
+      "fragment_inside_word": 822,
+      "low_sentiment_confidence": 1541,
+      "missing_evidence": 408,
+      "missing_or_unlocatable_evidence": 431,
+      "mixed_polarity_not_separated": 8402,
+      "negated_or_ambiguous_context": 133,
+      "no_aspect_rule_matched_evidence": 15819,
+      "sentiment_label_unverified": 17933,
+      "small_sentiment_margin": 588,
+      "very_short_fragment": 2587
+    },
+    "a8_explicit_negatives_excluded": 98,
+    "a8_new_detections_added": 0,
+    "tier2_built": false,
+    "model_retrained": false,
+    "independent_severity_accuracy_measured": false
+  },
+  "output_paths": {
+    "data": "reports/alerts/foody_v01/tang1/foody_base_add/content_alerts.csv",
+    "report": "reports/alerts/foody_v01/tang1/foody_base_add/kiem_tra_tang_1.md",
+    "manifest": "reports/alerts/foody_v01/tang1/foody_base_add/content_run_manifest.json"
+  },
+  "output_sha256": {
+    "data": "4ac9da881f1329aab109eeef07c089c63d9e2cdbfd40aa953b7e47d834c9d286",
+    "report": "e7e3ee04d7ce5b1f428494c2880afa2a20fc55885b3a5507b1d1c4672c0b3416"
+  },
+  "severity_is_rule_suggestion": true,
+  "manual_labels_modified": false,
+  "model_retrained": false,
+  "tier2_built": false
+}

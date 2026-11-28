@@ -275,8 +275,11 @@ def old_evidence(base,source,model_signatures,corpus_sha):
             continue
         require(row['evidence_source']=='model' and row['aspect'] in ASPECTS,'Sai nguồn bằng chứng cũ.')
         require(not row['evidence_status'].startswith('manual'),'Không dùng bằng chứng tay làm bằng chứng máy.')
-        require(row['model_version']=='phobert_foody_add' and row['evidence_model_version']=='phobert_evidence_add',
-                'Bằng chứng cũ khác phiên mô hình khai báo.')
+        require(
+            row['model_version'] == 'phobert_foody_add'
+            and row['evidence_model_version'] == 'phobert_evidence_add',
+            'Bằng chứng cũ khác phiên mô hình khai báo.'
+        )
         key=rid,row['aspect'];require(key not in keep,'Bằng chứng cũ trùng cặp.')
         keep[key]=row
     return keep,done['sha256']
@@ -367,7 +370,11 @@ def run(root,cfg,requested='auto',limit=0,output_dir=None):
         gold[r['review_id']]=r
     require(set(gold)<=all_ids,'Nhãn tay có mã ngoài corpus.')
     for rid in set(source)&set(gold):require(source[rid]['review_text_nlp']==gold[rid]['review_text_nlp'],'Nhãn tay khác văn bản corpus: '+rid)
-    cm=root/'models/phobert_foody_add';em=root/'models/phobert_evidence_add'
+    # Bộ phân loại PhoBERT nền sau khi refit.
+    cm = root / 'models/phobert_foody_add'
+
+    # Bộ trích bằng chứng đang sử dụng.
+    em = root / 'models/phobert_evidence_add'
     model_signatures={cm.name:validate_bundle(cm,cm.name,['model.safetensors','config.json','absa_config.json','preprocessing.json','training_review_ids.csv']),
                       em.name:validate_bundle(em,em.name,['model.safetensors','config.json','evidence_config_add.json'])}
     absa=read_json(cm/'absa_config.json');ep=read_json(em/'evidence_config_add.json')

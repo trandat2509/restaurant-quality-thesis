@@ -309,8 +309,18 @@ def prepare_batch(cfg, batch_path):
         supplied_profile = jread(batch["sources"]["model_profile_file"])
         _, _, _, training_ids, profile = model_bundle(cfg, supplied_profile)
         require(training_ids <= set(master), "Mô hình có ID đã học ngoài tập review hệ thống; nhập review trước hoặc trong cùng đợt.")
-        # excluded_ids chỉ đánh dấu mẫu không dùng chấm CV; mô hình cuối được học chúng.
-        changing_model = profile["model_version"] != model_version
+        previous_profile = manifest.get("runtime_model") or {}
+
+        changing_model = (
+            profile["model_version"] != model_version
+            or profile["completion_sha256"]
+            != previous_profile.get("completion_sha256")
+        )
+
+        require(
+            changing_model or profile == manifest.get("runtime_model"),
+            "Hồ sơ mô hình không nhất quán."
+        )
         require(changing_model or profile == manifest.get("runtime_model"),
                 "Dùng mã phiên mô hình mới khi đăng ký mô hình; không ghi đè mô hình cùng mã.")
         require(not changing_model or batch["definition"].get("replace_predictions", False),

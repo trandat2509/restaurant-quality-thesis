@@ -209,7 +209,35 @@ def run(root,cfg,kind,requested_device='auto',fold_request='all',final=False):
     out=root/cfg['report_dir']/(kind+'_add');out.mkdir(parents=True,exist_ok=True);identity=stamp(root,cfg)
     # Bind encoder bytes too, so changed source weights cannot reuse completed results.
     enc=root/cfg['vlsp_encoder'];identity['encoder_sha256']={p.name:sha(p) for p in sorted(enc.glob('*')) if p.is_file()}
-    assert_identity(out/'run_identity_add.json',identity)
+
+    identity_path = out / 'run_identity_add.json'
+
+    if final:
+        cv_identity = json.loads(
+            identity_path.read_text(encoding='utf-8-sig')
+        )
+
+        # Kiểm tra lần học cuối vẫn dùng dữ liệu và thiết lập
+        # huấn luyện tương ứng với kết quả kiểm tra chéo đã có.
+        keys = [
+            'seed', 'base_encoder', 'max_length', 'overlap',
+            'phobert', 'vncorenlp_dir'
+        ]
+        if (
+            cv_identity['data_sha256'] != identity['data_sha256']
+            or any(
+                cv_identity['config'].get(k) != cfg.get(k)
+                for k in keys
+            )
+        ):
+            raise ValueError(
+                'Dữ liệu hoặc thiết lập huấn luyện khác kết quả kiểm tra chéo.'
+            )
+
+        identity_path = out / 'refit_add' / 'run_identity_add.json'
+
+    assert_identity(identity_path, identity)
+
     if final and not (out/'metrics_summary_add.json').exists():raise ValueError(f'Chưa đủ 5 phần đánh giá {kind}.')
     folds=[0] if final else (list(range(1,6)) if fold_request=='all' else [int(fold_request)])
     for f in folds:

@@ -1,7 +1,15 @@
-"""Tầng 2: xu hướng tiêu cực theo nhà hàng, tháng lịch và khía cạnh.
+"""Tầng 2: xu hướng phàn nàn theo nhà hàng, tháng lịch và khía cạnh.
 
-Đọc bản system đang dùng, không huấn luyện hoặc dự đoán. Điều kiện độ phủ
+Đọc bản system đang dùng, không huấn luyện hoặc dự đoán. Phương pháp và điều kiện
 đọc riêng từ configs/alerts/tang2/trend_alerts.json; không sửa cấu hình system nền.
+
+Hai phương pháp, chọn bằng schema_version của cấu hình:
+  * schema 2 (cũ)  : tỷ lệ NEG tháng so với trung bình cộng tỷ lệ 2 và 3 tháng trước,
+                     mỗi tháng cần >= 9 nhận xét, ngưỡng cố định 10/20 % và 3/5 NEG.
+  * schema 3 (mới) : biểu đồ kiểm soát tỷ lệ (p-chart) với giới hạn nhị thức chính xác.
+                     Phàn nàn = nhãn NEG hoặc MIX. Đơn vị đếm = nhóm văn bản (gộp bản trùng).
+                     Mức thường = gộp 3 tháng lịch liền trước. Vàng/đỏ khi xác suất gặp từng ấy
+                     phàn nàn trở lên, nếu chất lượng không đổi, nhỏ hơn mức 2-sigma / 3-sigma.
 """
 from __future__ import annotations
 
@@ -30,7 +38,8 @@ from src.modeling.phobert_system_common import ASPECTS, LABELS, load_settings, l
 from src.pipeline.prepare_system_data import load_system_inputs, system_paths
 from src.pipeline.prepare_system_data import LAYOUT_VERSION, alert_output_dir
 
-VERSION = "foody_trend_alerts_v05_manual_priority"
+VERSION = "foody_trend_alerts_v06_p_chart"
+METHOD_P_CHART = "p_chart_exact_binomial"
 CONFIG = "configs/alerts/tang2/trend_alerts.json"
 ASPECT_NAMES = {"A1": "Thái độ phục vụ", "A2": "Thời gian phục vụ", "A3": "Chất lượng món ăn",
                 "A4": "Không gian và cơ sở vật chất", "A5": "Vệ sinh", "A6": "Giá cả",
@@ -39,8 +48,8 @@ STATUS_NAMES = {
     "eligible": "Đủ dữ liệu để đánh giá", "open_period": "Tháng chưa kết thúc",
     "missing_current": "Tháng đang xét không có nhận xét",
     "insufficient_current": "Tháng đang xét chưa đủ dữ liệu",
-    "missing_baseline": "Thiếu tháng trong đường cơ sở",
-    "insufficient_baseline": "Tháng trong đường cơ sở chưa đủ dữ liệu",
+    "missing_baseline": "Các tháng dùng làm mức thường không có nhận xét",
+    "insufficient_baseline": "Các tháng dùng làm mức thường chưa đủ dữ liệu",
     "awaiting_predictions": "Chưa đủ dự đoán máy thống nhất",
 }
 LEVEL_NAMES = {"red": "Cảnh báo đỏ", "yellow": "Cảnh báo vàng", "none": "Chưa đạt ngưỡng cảnh báo",
@@ -52,7 +61,10 @@ METRIC_FIELDS = ["restaurant_id", "restaurant_name", "month", "aspect", "aspect_
                  "text_group_count", "baseline_months", *["count_" + x for x in LABELS], "complaint_rate", "negative_content_rate",
                  "negative_among_mentions_rate", "wilson_lower", "wilson_upper", "baseline_rate",
                  "increase_pp", "baseline_periods_json", "eligible", "status", "reason", "level", "level_title",
-                 "negative_review_ids_json", "profile", "temporary", "model_version"]
+                 "negative_review_ids_json", "profile", "temporary", "model_version",
+                 # Bổ sung cho phương pháp p-chart (schema 3); để trống với schema 2.
+                 "method", "count_problem", "baseline_review_count", "baseline_problem_count",
+                 "baseline_rate_smoothed", "p_value", "yellow_min_problems", "red_min_problems"]
 
 
 def require(condition, message):
@@ -119,8 +131,10 @@ def as_of_time(value=None, zone="Asia/Ho_Chi_Minh"):
 def policy_for(cfg, profile=None):
     path = cfg["_root"] / CONFIG
     settings = read_json(path)
-    require(settings.get("schema_version") == 2 and settings.get("enabled") is True,
-            "Tầng 2 chưa bật trong " + CONFIG)
+    require(settings.get("enabled") is True, "Tầng 2 chưa bật trong " + CONFIG)
+    if settings.get("schema_version") == 3:
+        return policy_p_chart(settings, profile)
+    require(settings.get("schema_version") == 2, "Không nhận ra phiên bản cấu hình tầng 2 trong " + CONFIG)
     selected = profile or settings["active_profile"]
     require(selected in settings["profiles"], "Không có bộ điều kiện: " + str(selected))
     entry = settings["profiles"][selected]
@@ -155,6 +169,61 @@ def policy_for(cfg, profile=None):
     return policy
 
 
+def policy_p_chart(settings, profile=None):
+    """Kiểm tra cấu hình schema 3: biểu đồ kiểm soát tỷ lệ phàn nàn."""
+    selected = profile or settings["active_profile"]
+    require(selected in settings["profiles"], "Không có bộ điều kiện: " + str(selected))
+    entry = settings["profiles"][selected]
+    policy = deepcopy(settings["policy"])
+    require(policy.get("method") == METHOD_P_CHART, "Cấu hình schema 3 phải dùng " + METHOD_P_CHART)
+    require(policy["primary_period"] == "month" and policy["counting_unit"] == "text_group"
+            and policy["primary_metric"] == "problem_rate"
+            and policy["denominator"] == "all_units_of_restaurant_in_period"
+            and policy["baseline_implementation"] == "pooled_previous_calendar_months",
+            "Công thức tầng 2 khác phương án đã chốt.")
+    require(sorted(policy["problem_labels"]) == ["MIX", "NEG"], "Phàn nàn được định nghĩa là NEG hoặc MIX.")
+    require(type(policy["baseline_window"]) is int and 1 <= policy["baseline_window"] <= 12,
+            "Số tháng dùng làm mức thường không hợp lệ.")
+    require(policy["baseline_smoothing"] == "jeffreys_0.5", "Mức thường được làm trơn Jeffreys (cộng 0,5).")
+    require(policy["manual_labels_replace_predictions"] is True
+            and policy.get("label_selection") == "confirmed_manual_else_model"
+            and policy["model_confidence_filter"] is None,
+            "Tầng 2 ưu tiên nhãn tay xác nhận, còn lại dùng nhãn máy; không lọc theo điểm mô hình.")
+    req = entry["data_requirements"]
+    require(set(req) == {"min_baseline_units", "min_problem_units_current"}, "Bộ điều kiện thiếu/thừa khóa.")
+    require(all(type(v) is int and v > 0 for v in req.values()), "Điều kiện phải là số nguyên dương.")
+    policy["data_requirements"].update(req)
+    require(policy["data_requirements"]["require_closed_current_period"] is True, "Không đánh giá tháng chưa kết thúc.")
+    lv = policy["levels"]
+    require(0 < lv["red"]["max_p_value"] < lv["yellow"]["max_p_value"] < 0.5, "Mức đỏ phải chặt hơn mức vàng.")
+    policy["baseline_windows"] = [policy["baseline_window"]]  # bộ đọc và giao diện dùng danh sách cửa sổ
+    policy.update(profile=selected, profile_title=entry["title"], temporary=bool(entry["temporary"]))
+    return policy
+
+
+def binom_tail(k, n, p):
+    """P(X >= k) với X ~ Nhị thức(n, p), tính chính xác bằng logarit."""
+    if k <= 0:
+        return 1.0
+    if k > n or p <= 0:
+        return 0.0
+    if p >= 1:
+        return 1.0
+    lp, lq, ln = math.log(p), math.log1p(-p), math.lgamma(n + 1)
+    total = 0.0
+    for j in range(k, n + 1):
+        total += math.exp(ln - math.lgamma(j + 1) - math.lgamma(n - j + 1) + j * lp + (n - j) * lq)
+    return min(1.0, total)
+
+
+def min_problems(n, p0, alpha, floor):
+    """Số phàn nàn nhỏ nhất (không dưới floor) để P(X >= k) <= alpha; None nếu n quá nhỏ."""
+    for k in range(max(floor, 1), n + 1):
+        if binom_tail(k, n, p0) <= alpha:
+            return k
+    return None
+
+
 def wilson(k, n, z=1.96):
     if n == 0:
         return None, None
@@ -179,6 +248,10 @@ def alert_level(rate, increase_pp, negative_count, eligible, thresholds):
 def coverage_text(policy):
     """Mô tả đúng điều kiện của tháng xét và từng tháng cơ sở trong cấu hình."""
     req = policy["data_requirements"]
+    if policy.get("method") == METHOD_P_CHART:
+        return (f"Mức thường gộp {policy['baseline_window']} tháng lịch liền trước, cần ít nhất "
+                f"{req['min_baseline_units']} nhận xét (đã gộp bản trùng). Tháng đang xét chỉ cần đã kết thúc; "
+                f"cỡ mẫu nhỏ được kiểm định nhị thức tự xử lý.")
     current = (req["min_reviews_current"], req["min_distinct_text_groups_current"])
     baseline = (req["min_reviews_each_baseline_period"], req["min_distinct_text_groups_each_baseline_period"])
     if current == baseline:
@@ -190,6 +263,12 @@ def coverage_text(policy):
 
 def threshold_text(policy):
     """Dùng chung quy tắc màu cho báo cáo, HTML và phần xem trong notebook."""
+    if policy.get("method") == METHOD_P_CHART:
+        lv, k = policy["levels"], policy["data_requirements"]["min_problem_units_current"]
+        return (f"Vàng: xác suất gặp từng ấy phàn nàn trở lên nếu chất lượng giữ như mức thường ≤ "
+                f"{lv['yellow']['max_p_value']:.5f} (giới hạn {lv['yellow']['sigma']}-sigma). "
+                f"Đỏ: ≤ {lv['red']['max_p_value']:.5f} ({lv['red']['sigma']}-sigma). "
+                f"Cả hai mức cần ít nhất {k} nhận xét phàn nàn khác nhau trong tháng.")
     parts = []
     for level, title in (("yellow", "Vàng"), ("red", "Đỏ")):
         t = policy["thresholds"][level]
@@ -201,6 +280,8 @@ def threshold_text(policy):
 
 def aggregate(inputs, policy, as_of=None):
     """Giữ nhãn máy riêng; thống kê bằng nhãn tay xác nhận hoặc nhãn máy."""
+    if policy.get("method") == METHOD_P_CHART:
+        return aggregate_p_chart(inputs, policy, as_of)
     cutoff = as_of_time(as_of, policy["timezone"])
     current_month = cutoff.strftime("%Y-%m")
     all_master = inputs["master"]
@@ -356,7 +437,232 @@ def aggregate(inputs, policy, as_of=None):
             "policy": policy, "master": master, "labels": labels, "evidence": evidence}
 
 
+def aggregate_p_chart(inputs, policy, as_of=None):
+    """Schema 3: biểu đồ kiểm soát tỷ lệ phàn nàn (NEG hoặc MIX) với giới hạn nhị thức chính xác.
+
+    Đơn vị đếm là nhóm văn bản trong nhà hàng–tháng: các bản đăng trùng chỉ tính một lần, đại diện là
+    nhận xét có mã nhỏ nhất. Mức thường gộp số phàn nàn và số nhận xét của W tháng lịch liền trước.
+    """
+    cutoff = as_of_time(as_of, policy["timezone"])
+    current_month = cutoff.strftime("%Y-%m")
+    all_master = inputs["master"]
+    master = {rid: r for rid, r in all_master.items()
+              if datetime.fromisoformat(r["review_date_iso"].replace("Z", "+00:00")) <= cutoff}
+    period_reviews, groups, restaurants = defaultdict(list), defaultdict(dict), {}
+    for rid, r in master.items():
+        require(r.get("text_group_id"), "Thiếu mã nhóm văn bản: " + rid)
+        local_month = datetime.fromisoformat(r["review_date_iso"].replace("Z", "+00:00")).astimezone(ZoneInfo(policy["timezone"])).strftime("%Y-%m")
+        require(r["review_month"] == local_month, "Tháng không khớp múi giờ Việt Nam: " + rid)
+        key = r["restaurant_id"], local_month
+        period_reviews[key].append(rid)
+        g = groups[key]
+        if r["text_group_id"] not in g or rid < g[r["text_group_id"]]:
+            g[r["text_group_id"]] = rid
+        restaurants[r["restaurant_id"]] = r["restaurant_name"]
+    groups = dict(groups)
+    labels, evidence = {}, {}
+    seen, versions, missing = set(), set(), set()
+    selected_sources = Counter()
+    for r in inputs["aspects"]:
+        rid, a = r["review_id"], r["aspect"]
+        require(rid in all_master and a in ASPECTS, "Cặp dự đoán ngoài đầu vào system.")
+        require((rid, a) not in seen, "Trùng cặp dự đoán máy.")
+        seen.add((rid, a))
+        machine_label = r.get("model_label", "")
+        if not machine_label:
+            missing.add(rid)
+            continue
+        confirmed = (r.get("label_source") == "manual"
+                     and str(r.get("label_verified", "")).lower() in {"true", "1"})
+        label = (r.get("manual_label") or r.get("label")) if confirmed else machine_label
+        require(label in LABELS and machine_label in LABELS and r.get("model_version"), "Nhãn hoặc phiên mô hình không hợp lệ.")
+        versions.add(r["model_version"])
+        if (r.get("evidence_text") and r.get("label") == label
+                and ((confirmed and r.get("evidence_source") == "manual")
+                     or (not confirmed and r.get("evidence_source") == "model" and r.get("evidence_model_version")))):
+            evidence[(rid, a)] = {k: r.get(k, "") for k in
+                                 ("evidence_text", "evidence_model_version", "evidence_status", "evidence_source")}
+        if rid not in master:
+            continue
+        selected_sources["manual" if confirmed else "model"] += 1
+        labels[(rid, a)] = label
+    require(len(versions) <= 1, "System đang trộn nhiều phiên mô hình; chưa tính tầng 2.")
+    for rid in all_master:
+        if any((rid, a) not in seen for a in ASPECTS):
+            missing.add(rid)
+    expected_version = inputs["manifest"].get("current_model_version")
+    require(not expected_version or not versions or versions == {expected_version},
+            "Phiên dự đoán không khớp mô hình đang vận hành.")
+    model_version = next(iter(versions), expected_version or "")
+    ready = not missing and inputs["manifest"].get("summary", {}).get("pending_model_reviews", 0) == 0
+
+    req = policy["data_requirements"]
+    W = policy["baseline_window"]
+    problem = set(policy["problem_labels"])
+    a_y, a_r = policy["levels"]["yellow"]["max_p_value"], policy["levels"]["red"]["max_p_value"]
+    kmin, bmin = req["min_problem_units_current"], req["min_baseline_units"]
+
+    # Thống kê một lần cho mọi nhà hàng–tháng–khía cạnh có nhận xét.
+    stats = {}
+    for (restaurant, month), g in groups.items():
+        for a in ASPECTS:
+            cs, probs = Counter(), []
+            for rid in g.values():
+                lab = labels.get((rid, a))
+                if lab is None:
+                    continue
+                cs[lab] += 1
+                if lab in problem:
+                    probs.append(rid)
+            stats[restaurant, month, a] = (cs, sorted(probs))
+
+    coverage, metrics, alerts = [], [], []
+    expected_false = {"yellow_or_red": 0.0, "red": 0.0}
+    first_month = {}
+    for restaurant, month in period_reviews:
+        first_month[restaurant] = min(first_month.get(restaurant, month_number(month)), month_number(month))
+    for restaurant in sorted(restaurants):
+        for n in range(first_month[restaurant], month_number(current_month) + 1):
+            month = month_name(n)
+            total = len(period_reviews.get((restaurant, month), []))
+            units = len(groups.get((restaurant, month), {}))
+            prev = previous_months(month, W)
+            base_units = {m: len(groups.get((restaurant, m), {})) for m in prev}
+            n_b = sum(base_units.values())
+            closed = month < current_month
+            status = ("awaiting_predictions" if not ready else "open_period" if not closed
+                      else "missing_current" if units == 0 else "missing_baseline" if n_b == 0
+                      else "insufficient_baseline" if n_b < bmin else "eligible")
+            if status == "eligible":
+                reason = f"Mức thường gộp {W} tháng trước có {n_b} nhận xét (cần ≥ {bmin})"
+            elif status == "open_period":
+                reason = "Tháng " + month + " chưa kết thúc"
+            elif status == "missing_current":
+                reason = "Tháng " + month + " không có nhận xét"
+            elif status in {"missing_baseline", "insufficient_baseline"}:
+                reason = f"{W} tháng trước chỉ có {n_b} nhận xét; cần ít nhất {bmin} để ước lượng mức thường"
+            else:
+                reason = "Còn thiếu dự đoán máy; không tính tỷ lệ hoặc phát cảnh báo trên tập thiếu"
+            common = dict(restaurant_id=restaurant, restaurant_name=restaurants[restaurant], month=month,
+                          baseline_months=W, status=status, reason=reason,
+                          profile=policy["profile"], temporary=policy["temporary"], model_version=model_version)
+            coverage.append({**common, "review_count": total, "text_group_count": units, "closed_period": closed,
+                             "baseline_periods_json": compact([{"month": m, "review_count": base_units[m],
+                                                                "text_group_count": base_units[m]} for m in prev]),
+                             "coverage_eligible": status == "eligible", "status_title": STATUS_NAMES[status]})
+            if units == 0:
+                continue  # Tháng trống có trong bảng độ phủ, không sinh tỷ lệ 0 giả.
+            eligible = status == "eligible"
+            for a in ASPECTS:
+                cs, probs = stats.get((restaurant, month, a), (Counter(), []))
+                if ready:
+                    require(sum(cs.values()) == units, "Mẫu số khía cạnh không khớp số nhóm văn bản.")
+                x = len(probs)
+                rate = x / units if ready else None
+                mentioned = units - cs["NONE"]
+                among = x / mentioned if ready and mentioned else None
+                lo, hi = wilson(x, units, policy.get("uncertainty", {}).get("wilson_z", 1.96)) if ready else (None, None)
+                bs, x_b = [], 0
+                for m in prev:
+                    _, bp = stats.get((restaurant, m, a), (Counter(), []))
+                    x_b += len(bp)
+                    bs.append({"month": m, "review_count": base_units[m], "text_group_count": base_units[m],
+                               "negative_count": len(bp) if ready else None,
+                               "complaint_rate": len(bp) / base_units[m] if ready and base_units[m] else None})
+                base_rate = x_b / n_b if ready and n_b else None
+                p0 = (x_b + 0.5) / (n_b + 1) if ready else None
+                change = (rate - base_rate) * 100 if rate is not None and base_rate is not None else None
+                pval = ymin = rmin = None
+                level = "not_evaluated"
+                if eligible:
+                    pval = binom_tail(x, units, p0)
+                    ymin = min_problems(units, p0, a_y, kmin)
+                    rmin = min_problems(units, p0, a_r, kmin)
+                    level = ("red" if x >= kmin and pval <= a_r else
+                             "yellow" if x >= kmin and pval <= a_y else "none")
+                    expected_false["yellow_or_red"] += binom_tail(ymin, units, p0) if ymin else 0.0
+                    expected_false["red"] += binom_tail(rmin, units, p0) if rmin else 0.0
+                row = {**common, "aspect": a, "aspect_name": ASPECT_NAMES[a],
+                       "review_count": units, "text_group_count": units,
+                       **{"count_" + x_: cs[x_] if ready else None for x_ in LABELS},
+                       "complaint_rate": rate, "negative_content_rate": rate, "negative_among_mentions_rate": among,
+                       "wilson_lower": lo, "wilson_upper": hi, "baseline_rate": base_rate, "increase_pp": change,
+                       "baseline_periods_json": compact(bs), "eligible": eligible,
+                       "level": level, "level_title": LEVEL_NAMES[level],
+                       "negative_review_ids_json": compact(probs) if ready else "[]",
+                       "method": METHOD_P_CHART, "count_problem": x if ready else None,
+                       "baseline_review_count": n_b, "baseline_problem_count": x_b if ready else None,
+                       "baseline_rate_smoothed": p0, "p_value": pval,
+                       "yellow_min_problems": ymin, "red_min_problems": rmin}
+                metrics.append(row)
+                if level in {"red", "yellow"}:
+                    alerts.append(row)
+    alerts.sort(key=lambda r: (r["month"], r["level"] == "red", -r["p_value"], r["restaurant_id"], r["aspect"]),
+                reverse=True)
+    observed = {(r["restaurant_id"], r["month"]) for r in coverage if r["review_count"]}
+    eligible_rows = [r for r in coverage if r["status"] == "eligible"]
+    eligible_keys = {(r["restaurant_id"], r["month"]) for r in eligible_rows}
+    total_units = sum(len(g) for g in groups.values())
+    by_window = {"eligible_restaurant_months": len(eligible_keys),
+                 "eligible_restaurants": len({r["restaurant_id"] for r in eligible_rows}),
+                 "alert_rows": len(alerts), "alert_restaurants": len({r["restaurant_id"] for r in alerts}),
+                 "levels": dict(Counter(r["level"] for r in alerts))}
+    summary = {"method": METHOD_P_CHART, "reviews": len(master), "excluded_future_reviews": len(all_master) - len(master),
+               "counting_unit": "text_group", "text_group_units": total_units,
+               "duplicate_reviews_merged": len(master) - total_units, "restaurants": len(restaurants),
+               "observed_restaurant_months": len(observed),
+               "calendar_restaurant_months": len({(r["restaurant_id"], r["month"]) for r in coverage}),
+               "coverage_eligible_restaurant_months": len(eligible_keys),
+               "eligible_restaurant_months": len(eligible_keys), "eligible_restaurants": by_window["eligible_restaurants"],
+               "eligible_aspect_comparisons": sum(r["eligible"] for r in metrics), "aspect_metric_rows": len(metrics),
+               "alert_rows": len(alerts), "alert_restaurant_months": len({(r["restaurant_id"], r["month"]) for r in alerts}),
+               "alert_restaurants": by_window["alert_restaurants"], "levels": by_window["levels"],
+               "alerts_by_aspect": dict(sorted(Counter(r["aspect"] for r in alerts).items())),
+               "expected_false_alerts_if_stable": expected_false,
+               "coverage_statuses": dict(Counter(r["status"] for r in coverage)), "model_coverage_ready": ready,
+               "pending_model_reviews": len(missing), "model_version": model_version,
+               "profile": policy["profile"], "temporary": policy["temporary"], "as_of": cutoff.isoformat(),
+               "latest_review_month": max((r["review_month"] for r in master.values()), default=None),
+               "latest_closed_month": month_name(month_number(current_month) - 1),
+               "latest_closed_month_alert_rows": sum(r["month"] == month_name(month_number(current_month) - 1) for r in alerts),
+               "new_independent_model_evaluation": False,
+               "baseline_windows": [W], "eligible_window_comparisons": len(eligible_rows),
+               "alert_unique_events": len({(r["restaurant_id"], r["month"], r["aspect"]) for r in alerts}),
+               "label_selection": "confirmed_manual_else_model", "selected_label_sources": dict(selected_sources),
+               "thresholds": {"yellow_max_p": a_y, "red_max_p": a_r, "min_problem_units_current": kmin,
+                              "min_baseline_units": bmin},
+               "by_window": {str(W): by_window}}
+    return {"coverage": coverage, "metrics": metrics, "alerts": alerts, "summary": summary,
+            "policy": policy, "master": master, "labels": labels, "evidence": evidence}
+
+
+def report_text_p_chart(result):
+    s, p = result["summary"], result["policy"]
+    lv = s["levels"]
+    lines = ["# Kết quả cảnh báo tầng 2 — biểu đồ kiểm soát tỷ lệ phàn nàn", "",
+             f"Ngày đánh giá: {s['as_of']}. Mô hình: {s['model_version']}.", "", p["profile_title"], "",
+             "| Chỉ số | Giá trị |", "|---|---:|",
+             f"| Nhà hàng–tháng đủ điều kiện | {s['eligible_restaurant_months']} |",
+             f"| Nhà hàng đánh giá được | {s['eligible_restaurants']} |",
+             f"| Lượt so sánh nhà hàng–tháng–khía cạnh | {s['eligible_aspect_comparisons']} |",
+             f"| Cảnh báo vàng | {lv.get('yellow', 0)} |", f"| Cảnh báo đỏ | {lv.get('red', 0)} |",
+             f"| Nhà hàng có cảnh báo | {s['alert_restaurants']} |",
+             f"| Kỳ vọng số cảnh báo ngẫu nhiên nếu chất lượng không đổi | "
+             f"{s['expected_false_alerts_if_stable']['yellow_or_red']:.1f} |",
+             "", f"Tổng {s['reviews']} nhận xét ({s['text_group_units']} nhóm văn bản sau khi gộp {s['duplicate_reviews_merged']} bản trùng), "
+             f"{s['restaurants']} nhà hàng.", "",
+             "Phàn nàn = nhận xét có nhãn NEG hoặc MIX ở khía cạnh đó. Tỷ lệ = số phàn nàn / số nhận xét của nhà hàng trong tháng.",
+             f"Mức thường = gộp số phàn nàn và số nhận xét của {p['baseline_window']} tháng lịch liền trước, làm trơn Jeffreys (cộng 0,5).",
+             coverage_text(p), threshold_text(p),
+             "Tháng chưa kết thúc không đánh giá. Thiếu nhãn máy thống nhất: chờ dự đoán.",
+             "Kết quả ưu tiên nhãn tay xác nhận, còn lại dùng nhãn máy; chưa phải đánh giá độc lập độ chính xác cảnh báo.",
+             "", "Kết quả lưu tại thư mục lần chạy; hướng dẫn nằm tại docs/he_thong/tang2/HUONG_DAN_TANG_2.md."]
+    return "\n".join(lines) + "\n"
+
+
 def report_text(result):
+    if result["policy"].get("method") == METHOD_P_CHART:
+        return report_text_p_chart(result)
     s, p = result["summary"], result["policy"]
     lines = ["# Kết quả cảnh báo tầng 2", "", f"Ngày đánh giá: {s['as_of']}. Mô hình: {s['model_version']}.",
              "", p["profile_title"], "", "| Cửa sổ cơ sở | Nhà hàng–tháng đủ điều kiện | Nhà hàng có cảnh báo | Lượt cảnh báo |",

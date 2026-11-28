@@ -26,7 +26,7 @@ def hien_trang(ctx, filters):
         labels[aspect] = (
             f"**{nhan_van_ban(event['aspect_name'])}**  \n"
             f":{tone}[**{nhan_van_ban(event['level_title'])}**] · "
-            f"**{pct(event['complaint_rate'])}** tiêu cực · **{float(event['increase_pp']):+.1f} điểm phần trăm**"
+            f"**{pct(event['complaint_rate'])}** phàn nàn · **{float(event['increase_pp']):+.1f} điểm phần trăm** so với mức thường"
         )
 
     target = st.session_state.pop('tang2_muc_tieu', None)

@@ -69,22 +69,51 @@ def render_chart(rows, *, reference_rate=None):
     for i, month in enumerate(months):
         if i % step == 0 or i == len(months)-1:
             elements.append(f'<text x="{xpos(i):.2f}" y="205" text-anchor="middle" font-size="10">{month}</text>')
-    legend = ('Nét xanh: tỷ lệ tiêu cực từng tháng. Nét cam đứt: mức trung bình dùng để so sánh.'
-              if reference_rate is not None else 'Nét xanh: tỷ lệ tiêu cực từng tháng. Nét cam: mức trung bình của các tháng trước.')
-    return (f'<svg class="trend" width="100%" viewBox="0 0 {width} {height}" role="img" aria-label="Tỷ lệ tiêu cực theo tháng và mức trung bình">'
+    legend = ('Nét xanh: tỷ lệ phàn nàn từng tháng. Nét cam đứt: mức thường dùng để so sánh.'
+              if reference_rate is not None else 'Nét xanh: tỷ lệ phàn nàn từng tháng. Nét cam: mức trung bình của các tháng trước.')
+    return (f'<svg class="trend" width="100%" viewBox="0 0 {width} {height}" role="img" aria-label="Tỷ lệ phàn nàn theo tháng và mức thường">'
             + ''.join(elements) + f'</svg><p class="muted">{legend}</p>')
+
+
+def is_p_chart(row):
+    return str(row.get('method', '')) == 'p_chart_exact_binomial'
+
+
+def problem_count(row):
+    """Số phàn nàn: NEG + MIX với phương pháp p-chart, chỉ NEG với phương pháp cũ."""
+    return row['count_problem'] if is_p_chart(row) and str(row.get('count_problem', '')) != '' else row['count_NEG']
 
 
 def comparison_months(row):
     """Chỉ lấy các tháng thuộc phép so sánh đã tạo ra cảnh báo."""
     return [*json.loads(row['baseline_periods_json']), {
         'month': row['month'], 'review_count': row['review_count'],
-        'negative_count': row['count_NEG'], 'complaint_rate': row['complaint_rate'],
+        'negative_count': problem_count(row), 'complaint_rate': row['complaint_rate'],
     }]
+
+
+def odds_text(p_value):
+    """Diễn giải xác suất cho người quản lý: 'khoảng 1 trên 2.300 tháng'."""
+    p = float(p_value)
+    if p <= 1e-4:
+        return 'chưa tới 1 trên 10.000 tháng'
+    return f'khoảng 1 trên {round(1 / p):,} tháng'.replace(',', '.')
+
+
+def p_text(p_value):
+    p = float(p_value)
+    return 'dưới 0.1%' if p < 0.001 else pct(p)
 
 
 def alert_description(row):
     month = row['month'][5:] + '/' + row['month'][:4]
+    if is_p_chart(row):
+        return (f"Tháng {month} có {problem_count(row)}/{row['review_count']} nhận xét phàn nàn "
+                f"về {row['aspect_name'].lower()} ({pct(row['complaint_rate'])}; gồm {row['count_NEG']} tiêu cực "
+                f"và {row['count_MIX']} vừa khen vừa chê). Mức thường của {row['baseline_months']} tháng trước là "
+                f"{pct(row['baseline_rate'])} ({row['baseline_problem_count']}/{row['baseline_review_count']}). "
+                f"Nếu chất lượng vẫn giữ như mức thường, khả năng gặp từ {problem_count(row)} phàn nàn trở lên "
+                f"chỉ là {p_text(row['p_value'])} — {odds_text(row['p_value'])}.")
     return (f"Tháng {month} có {row['count_NEG']}/{row['review_count']} nhận xét tiêu cực "
             f"về {row['aspect_name'].lower()}, tương ứng {pct(row['complaint_rate'])}. "
             f"Tỷ lệ này tăng {float(row['increase_pp']):.1f} điểm phần trăm so với "
@@ -125,7 +154,7 @@ def render_card(row, master=None, evidence=None):
 <summary>{e(row['month'])} · {e(row['level_title'])} · So với {window} tháng trước</summary>
 <p>{e(alert_description(row))}</p>
 {render_chart(months, reference_rate=row['baseline_rate'])}
-<div class="scroll"><table><thead><tr><th>Tháng</th><th>Tiêu cực / tổng nhận xét</th><th>Tỷ lệ tiêu cực</th></tr></thead><tbody>{table}</tbody></table></div>
+<div class="scroll"><table><thead><tr><th>Tháng</th><th>Phàn nàn / tổng nhận xét</th><th>Tỷ lệ phàn nàn</th></tr></thead><tbody>{table}</tbody></table></div>
 {evidence_html}</details>"""
 
 

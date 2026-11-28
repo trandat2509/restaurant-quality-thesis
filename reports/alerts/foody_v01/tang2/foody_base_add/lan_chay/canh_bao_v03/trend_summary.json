@@ -1,0 +1,81 @@
+{
+  "method": "p_chart_exact_binomial",
+  "reviews": 40176,
+  "excluded_future_reviews": 0,
+  "counting_unit": "text_group",
+  "text_group_units": 39705,
+  "duplicate_reviews_merged": 471,
+  "restaurants": 569,
+  "observed_restaurant_months": 12873,
+  "calendar_restaurant_months": 61347,
+  "coverage_eligible_restaurant_months": 2601,
+  "eligible_restaurant_months": 2601,
+  "eligible_restaurants": 387,
+  "eligible_aspect_comparisons": 18207,
+  "aspect_metric_rows": 90111,
+  "alert_rows": 143,
+  "alert_restaurant_months": 133,
+  "alert_restaurants": 97,
+  "levels": {
+    "red": 32,
+    "yellow": 111
+  },
+  "alerts_by_aspect": {
+    "A1": 19,
+    "A2": 17,
+    "A3": 47,
+    "A4": 33,
+    "A5": 5,
+    "A6": 17,
+    "A7": 5
+  },
+  "expected_false_alerts_if_stable": {
+    "yellow_or_red": 58.98265381142351,
+    "red": 3.2670727342059793
+  },
+  "coverage_statuses": {
+    "missing_baseline": 2190,
+    "missing_current": 47905,
+    "eligible": 2601,
+    "open_period": 569,
+    "insufficient_baseline": 8082
+  },
+  "model_coverage_ready": true,
+  "pending_model_reviews": 0,
+  "model_version": "phobert_foody_add",
+  "profile": "kiem_soat_ty_le_3_thang",
+  "temporary": false,
+  "as_of": "2026-11-28T23:59:59.999999+07:00",
+  "latest_review_month": "2026-07",
+  "latest_closed_month": "2026-10",
+  "latest_closed_month_alert_rows": 0,
+  "new_independent_model_evaluation": false,
+  "baseline_windows": [
+    3
+  ],
+  "eligible_window_comparisons": 2601,
+  "alert_unique_events": 143,
+  "label_selection": "confirmed_manual_else_model",
+  "selected_label_sources": {
+    "model": 194782,
+    "manual": 86450
+  },
+  "thresholds": {
+    "yellow_max_p": 0.02275,
+    "red_max_p": 0.00135,
+    "min_problem_units_current": 3,
+    "min_baseline_units": 10
+  },
+  "by_window": {
+    "3": {
+      "eligible_restaurant_months": 2601,
+      "eligible_restaurants": 387,
+      "alert_rows": 143,
+      "alert_restaurants": 97,
+      "levels": {
+        "red": 32,
+        "yellow": 111
+      }
+    }
+  }
+}

@@ -23,7 +23,7 @@ TRANG = {
     'Tổng quan': (hien_tong_quan, 'Theo dõi phản ánh và sự cố trong phạm vi đã chọn.'),
     'Nhà hàng': (hien_nha_hang, 'Xem thông tin nhà hàng và đọc nhận xét của khách hàng.'),
     'Cảnh báo tầng 1': (hien_tang_1, 'Xem những bình luận cần chú ý của nhà hàng đang chọn.'),
-    'Cảnh báo tầng 2': (hien_tang_2, 'Theo dõi diễn biến phản ánh tiêu cực theo từng tháng.'),
+    'Cảnh báo tầng 2': (hien_tang_2, 'Theo dõi diễn biến phàn nàn theo từng tháng.'),
 }
 TRANG_XU_HUONG = ('Tổng quan', 'Cảnh báo tầng 2')
 

@@ -1,7 +1,6 @@
 {
-  "batch_id": "foody_day_du",
-  "manifest_sha256": "6705649c87b3fd28d1dc8579ae33c3c07da782649612e1239795ea28f0941e40",
-  "activated_at": "2026-11-06T14:53:14.297169+00:00",
+  "batch_id": "foody_base_add",
+  "manifest_sha256": "5d33d703735c788b8e4a65a38c52aa539e7d2f25feda761533780de3a7a5ccd0",
   "output_layout_version": 3,
-  "moved_at": "2026-11-06T17:36:46.374861+00:00"
+  "activated_at": "2026-11-21T10:41:34.944805+00:00"
 }

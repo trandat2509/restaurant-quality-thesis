@@ -6,3 +6,9 @@ reports/alerts/foody_v01/tang2/foody_day_du/lan_chay/canh_bao_v02/trend_metrics.
 reports/alerts/foody_v01/tang2/foody_day_du/lan_chay/canh_bao_v03/trend_metrics.csv filter=lfs diff=lfs merge=lfs -text
 reports/alerts/foody_v01/tang2/foody_day_du/lan_chay/canh_bao_v04/trend_metrics.csv filter=lfs diff=lfs merge=lfs -text
 reports/system/foody_v01/foody_day_du/aspect_inputs.csv filter=lfs diff=lfs merge=lfs -text
+# Du lieu he thong va canh bao: GIU NGUYEN BYTE. SHA256 trong manifest tinh tren byte goc,
+# git doi CRLF->LF la app bao "tep bi sua" va khong chay.
+reports/system/foody_v01/foody_base_add/** -text
+reports/alerts/foody_v01/tang1/foody_base_add/** -text
+reports/alerts/foody_v01/tang2/foody_base_add/** -text
+reports/system/foody_v01/foody_base_add/aspect_inputs.csv filter=lfs diff=lfs merge=lfs -text

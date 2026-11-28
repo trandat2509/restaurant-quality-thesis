@@ -1,0 +1,175 @@
+{
+  "version": "foody_trend_alerts_v06_p_chart",
+  "layout_version": 3,
+  "status": "complete",
+  "created_at_utc": "2026-11-27T18:44:03.288471+00:00",
+  "run_id": "13296edfb13aa7dfd5c640bb",
+  "directory_name": "canh_bao_v03",
+  "signature": {
+    "version": "foody_trend_alerts_v06_p_chart",
+    "policy": {
+      "method": "p_chart_exact_binomial",
+      "primary_period": "month",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "counting_unit": "text_group",
+      "problem_labels": [
+        "NEG",
+        "MIX"
+      ],
+      "primary_metric": "problem_rate",
+      "denominator": "all_units_of_restaurant_in_period",
+      "metrics": {
+        "problem_rate": "(NEG + MIX) / tất cả nhận xét của nhà hàng trong tháng, đếm theo nhóm văn bản",
+        "negative_among_mentions_rate": "(NEG + MIX) / nhận xét có đề cập khía cạnh — chỉ để tham khảo"
+      },
+      "baseline_window": 3,
+      "baseline_implementation": "pooled_previous_calendar_months",
+      "baseline_smoothing": "jeffreys_0.5",
+      "data_requirements": {
+        "require_closed_current_period": true,
+        "min_baseline_units": 10,
+        "min_problem_units_current": 3
+      },
+      "levels": {
+        "yellow": {
+          "max_p_value": 0.02275,
+          "sigma": 2
+        },
+        "red": {
+          "max_p_value": 0.00135,
+          "sigma": 3
+        }
+      },
+      "uncertainty": {
+        "wilson_z": 1.96,
+        "display_interval": true,
+        "affects_level": false
+      },
+      "model_confidence_filter": null,
+      "manual_labels_replace_predictions": true,
+      "label_selection": "confirmed_manual_else_model",
+      "baseline_windows": [
+        3
+      ],
+      "profile": "kiem_soat_ty_le_3_thang",
+      "profile_title": "Biểu đồ kiểm soát tỷ lệ phàn nàn: so tháng đang xét với mức thường gộp 3 tháng liền trước",
+      "temporary": false
+    },
+    "as_of": "2026-11-28T23:59:59.999999+07:00",
+    "system_manifest_sha256": "5d33d703735c788b8e4a65a38c52aa539e7d2f25feda761533780de3a7a5ccd0",
+    "master_sha256": "bf5e7ea60b66859c3ec203861fe6113124c9a236248dfa25757565f0831d88bb",
+    "system_outputs_sha256": {
+      "reviews_master.csv": "bf5e7ea60b66859c3ec203861fe6113124c9a236248dfa25757565f0831d88bb",
+      "aspect_inputs.csv": "e267386725dab56208ba992468d0497667bd77819d3db8e73bb24573ddc93228",
+      "a8_inputs.csv": "7891c65fac23d4b7495692b5f0ae65f99568d62a7104209b50432a56f004fc43",
+      "update_plan.json": "c2e2673ea33360c161ef8c494de3fd5586fddd08d88653834a5eaf7319faf04e",
+      "tier2_input_contract.json": "0009ecd0072c0cb72f372f21b72dd78a4d08a83a662bdf71bc592ef6f29cbe6d",
+      "inputs/batch.json": "5683b260511af889684236596d4c4df0811914d4e9e8c33559850e567b0b4562",
+      "inputs/manual_file.csv": "a03d9a16177b29c1eea8c03a5749dedb21bbdcfce417e7703e497e02cb6ca60c",
+      "inputs/predictions_file.csv": "043d298e5cb67022614f78eaa9696124a5746f02b1041298f09c7d2ecf5e5960",
+      "inputs/evidence_file.csv": "22e8a7cc479cc2fa643d1e398d487650a7b2b56132e8f5f14aedc7ae7941cafa",
+      "inputs/model_profile_file.json": "e184fec384ab387dc2b55fc7b1b57596bcdbb8e11266bb507aeaf1f839e16647",
+      "inputs/evidence_profile_file.json": "b18763ab68591627c3acd7759f409519b85b7524b40aefc5d9f38e737d236925",
+      "inputs/source_manifest_file.json": "8ca88e17fe763acbc97f50241a786489e1f0b9da166153ab812a0833d0160ccd"
+    },
+    "builder_sha256": "630e71f2b0c4f6d065cf62a85509604fb092ac9526b39ef5460c0349224d2090",
+    "view_sha256": "ae41a3ed1ae0891110460349552991526b699cc11e24ec2387019bd370543c09",
+    "system_reader_sha256": "8264418cd8eaab9288cf2c92910c66becc0c4ffb13341305e536e995991dfc80",
+    "update_reader_sha256": "d93aa910570e39d82df1991fefe92a786934d0928de33552579055e5bea9cda8"
+  },
+  "summary": {
+    "method": "p_chart_exact_binomial",
+    "reviews": 40176,
+    "excluded_future_reviews": 0,
+    "counting_unit": "text_group",
+    "text_group_units": 39705,
+    "duplicate_reviews_merged": 471,
+    "restaurants": 569,
+    "observed_restaurant_months": 12873,
+    "calendar_restaurant_months": 61347,
+    "coverage_eligible_restaurant_months": 2601,
+    "eligible_restaurant_months": 2601,
+    "eligible_restaurants": 387,
+    "eligible_aspect_comparisons": 18207,
+    "aspect_metric_rows": 90111,
+    "alert_rows": 143,
+    "alert_restaurant_months": 133,
+    "alert_restaurants": 97,
+    "levels": {
+      "red": 32,
+      "yellow": 111
+    },
+    "alerts_by_aspect": {
+      "A1": 19,
+      "A2": 17,
+      "A3": 47,
+      "A4": 33,
+      "A5": 5,
+      "A6": 17,
+      "A7": 5
+    },
+    "expected_false_alerts_if_stable": {
+      "yellow_or_red": 58.98265381142351,
+      "red": 3.2670727342059793
+    },
+    "coverage_statuses": {
+      "missing_baseline": 2190,
+      "missing_current": 47905,
+      "eligible": 2601,
+      "open_period": 569,
+      "insufficient_baseline": 8082
+    },
+    "model_coverage_ready": true,
+    "pending_model_reviews": 0,
+    "model_version": "phobert_foody_add",
+    "profile": "kiem_soat_ty_le_3_thang",
+    "temporary": false,
+    "as_of": "2026-11-28T23:59:59.999999+07:00",
+    "latest_review_month": "2026-07",
+    "latest_closed_month": "2026-10",
+    "latest_closed_month_alert_rows": 0,
+    "new_independent_model_evaluation": false,
+    "baseline_windows": [
+      3
+    ],
+    "eligible_window_comparisons": 2601,
+    "alert_unique_events": 143,
+    "label_selection": "confirmed_manual_else_model",
+    "selected_label_sources": {
+      "model": 194782,
+      "manual": 86450
+    },
+    "thresholds": {
+      "yellow_max_p": 0.02275,
+      "red_max_p": 0.00135,
+      "min_problem_units_current": 3,
+      "min_baseline_units": 10
+    },
+    "by_window": {
+      "3": {
+        "eligible_restaurant_months": 2601,
+        "eligible_restaurants": 387,
+        "alert_rows": 143,
+        "alert_restaurants": 97,
+        "levels": {
+          "red": 32,
+          "yellow": 111
+        }
+      }
+    }
+  },
+  "output_sha256": {
+    "trend_coverage.csv": "6c4f7d630a03c2183726b2222652e5e62be80ef66db365ca010355ca9e01ace7",
+    "trend_metrics.csv": "8dec8b6158c944f5fd8848a2e64c0c2612b448f3a17160d8d3d0428f710fecc9",
+    "trend_alerts.csv": "09ab4432dca34a35cacdba14f51b39c49c0b81fc074fba63963e3759206e0e75",
+    "trend_summary.json": "a882d218cd8ba2898c65d829c77bb1b355852ff51864c3341848212adea41f75"
+  },
+  "report_directory": "reports/alerts/foody_v01/tang2/foody_base_add/lan_chay/canh_bao_v03",
+  "report_sha256": {
+    "bao_cao_tang_2.txt": "181d41bca9ae55548185832d2f68b7cf707bcba2e220ecde5ffaca23cca66783",
+    "demo_tang_2.html": "710924d1064330d1495770c9a1704919e9fd48d51b278de0634518d4ded0fb83"
+  },
+  "recalculation_mode": "full_current_snapshot",
+  "model_retrained": false,
+  "predictions_generated": false
+}

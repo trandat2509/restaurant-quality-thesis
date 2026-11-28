@@ -1,0 +1,26 @@
+# Kết quả cảnh báo tầng 2 — biểu đồ kiểm soát tỷ lệ phàn nàn
+
+Ngày đánh giá: 2026-11-28T23:59:59.999999+07:00. Mô hình: phobert_foody_add.
+
+Biểu đồ kiểm soát tỷ lệ phàn nàn: so tháng đang xét với mức thường gộp 3 tháng liền trước
+
+| Chỉ số | Giá trị |
+|---|---:|
+| Nhà hàng–tháng đủ điều kiện | 2601 |
+| Nhà hàng đánh giá được | 387 |
+| Lượt so sánh nhà hàng–tháng–khía cạnh | 18207 |
+| Cảnh báo vàng | 111 |
+| Cảnh báo đỏ | 32 |
+| Nhà hàng có cảnh báo | 97 |
+| Kỳ vọng số cảnh báo ngẫu nhiên nếu chất lượng không đổi | 59.0 |
+
+Tổng 40176 nhận xét (39705 nhóm văn bản sau khi gộp 471 bản trùng), 569 nhà hàng.
+
+Phàn nàn = nhận xét có nhãn NEG hoặc MIX ở khía cạnh đó. Tỷ lệ = số phàn nàn / số nhận xét của nhà hàng trong tháng.
+Mức thường = gộp số phàn nàn và số nhận xét của 3 tháng lịch liền trước, làm trơn Jeffreys (cộng 0,5).
+Mức thường gộp 3 tháng lịch liền trước, cần ít nhất 10 nhận xét (đã gộp bản trùng). Tháng đang xét chỉ cần đã kết thúc; cỡ mẫu nhỏ được kiểm định nhị thức tự xử lý.
+Vàng: xác suất gặp từng ấy phàn nàn trở lên nếu chất lượng giữ như mức thường ≤ 0.02275 (giới hạn 2-sigma). Đỏ: ≤ 0.00135 (3-sigma). Cả hai mức cần ít nhất 3 nhận xét phàn nàn khác nhau trong tháng.
+Tháng chưa kết thúc không đánh giá. Thiếu nhãn máy thống nhất: chờ dự đoán.
+Kết quả ưu tiên nhãn tay xác nhận, còn lại dùng nhãn máy; chưa phải đánh giá độc lập độ chính xác cảnh báo.
+
+Kết quả lưu tại thư mục lần chạy; hướng dẫn nằm tại docs/he_thong/tang2/HUONG_DAN_TANG_2.md.

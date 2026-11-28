@@ -11,11 +11,15 @@ from dung_chung.bo_cuc import (
     chon, chon_binh_luan, huy_hieu, nhan_van_ban, thang_nam, the_so, van_ban_ngan,
 )
 from nhan_xet.chi_tiet import hien_bang_chung, hien_binh_luan_goc
-from src.alerts.tang2.view_trend_alerts import comparison_months, pct
+from src.alerts.tang2.view_trend_alerts import (
+    comparison_months, is_p_chart, odds_text, p_text, pct, problem_count,
+)
 
 
 def hien_bieu_do(months, baseline_rate, tone='yellow'):
     data = pd.DataFrame(months, columns=['month', 'review_count', 'negative_count', 'complaint_rate'])
+    # Mức thường gộp nhiều tháng nên có thể có tháng không nhận xét: không vẽ điểm cho tháng đó.
+    data = data[pd.to_numeric(data.review_count, errors='coerce').fillna(0) > 0]
     data = data.astype({'review_count': int, 'negative_count': int, 'complaint_rate': float})
     data = data.sort_values('month').rename(columns={'complaint_rate': 'Tỷ lệ'})
     data['Tháng'] = data.month.map(thang_nam)
@@ -40,7 +44,7 @@ def hien_bieu_do(months, baseline_rate, tone='yellow'):
     points = base.mark_circle(size=75, opacity=1, stroke='white', strokeWidth=1.5).encode(
         color=highlight,
         tooltip=[alt.Tooltip('Tháng:O'), alt.Tooltip('Tỷ lệ:Q', format='.1%'),
-                 alt.Tooltip('negative_count:Q', title='Số tiêu cực'),
+                 alt.Tooltip('negative_count:Q', title='Số phàn nàn'),
                  alt.Tooltip('review_count:Q', title='Tổng nhận xét')],
     )
     labels = base.mark_text(dy=-12, fontSize=13, fontWeight=700).encode(
@@ -50,29 +54,39 @@ def hien_bieu_do(months, baseline_rate, tone='yellow'):
         gridColor='#dce7ee', labelColor='#435972', labelFontSize=12, domain=False,
     ).configure_view(stroke=None)
     st.altair_chart(chart, use_container_width=True)
-    st.markdown('<div class="chu-giai-xu-huong"><span>Tỷ lệ tiêu cực</span>'
-                '<span>Trung bình các tháng dùng để so sánh</span></div>', unsafe_allow_html=True)
+    st.markdown('<div class="chu-giai-xu-huong"><span>Tỷ lệ phàn nàn</span>'
+                '<span>Mức thường của các tháng dùng để so sánh</span></div>', unsafe_allow_html=True)
 
 
 def hien_chi_tiet(ctx, row, mentions, key):
     months = comparison_months(row)
+    p_chart = is_p_chart(row)
     with st.container(border=True, key='tang2_xu_huong'):
-        st.subheader('Diễn biến phản ánh tiêu cực')
+        st.subheader('Diễn biến phàn nàn')
         st.markdown(
             f'<div class="dau-the"><strong>{escape(row["aspect_name"])}</strong>'
             f'{huy_hieu(row["level_title"], row["level"])}</div>', unsafe_allow_html=True,
         )
-        st.caption(f"Tháng {thang_nam(row['month'])} so với {row['baseline_months']} tháng liền trước.")
+        st.caption(f"Tháng {thang_nam(row['month'])} so với {row['baseline_months']} tháng liền trước. "
+                   "Phàn nàn gồm nhận xét tiêu cực (NEG) và vừa khen vừa chê (MIX).")
         left, middle, right = st.columns(3)
         with left:
             the_so('Tỷ lệ tháng cảnh báo', pct(row['complaint_rate']),
-                   f"{row['count_NEG']}/{row['review_count']} nhận xét", 'teal')
+                   f"{problem_count(row)}/{row['review_count']} nhận xét", 'teal')
         with middle:
-            the_so(f"Trung bình {row['baseline_months']} tháng trước", pct(row['baseline_rate']))
+            if p_chart:
+                the_so(f"Mức thường {row['baseline_months']} tháng trước", pct(row['baseline_rate']),
+                       f"{row['baseline_problem_count']}/{row['baseline_review_count']} nhận xét")
+            else:
+                the_so(f"Trung bình {row['baseline_months']} tháng trước", pct(row['baseline_rate']))
         with right:
-            the_so('Mức tăng so với trung bình', f"{float(row['increase_pp']):+.1f}",
-                   'điểm phần trăm', row['level'])
-        st.markdown('#### Tỷ lệ tiêu cực theo tháng')
+            if p_chart:
+                the_so('Khả năng xảy ra nếu chất lượng không đổi', p_text(row['p_value']),
+                       odds_text(row['p_value']), row['level'])
+            else:
+                the_so('Mức tăng so với trung bình', f"{float(row['increase_pp']):+.1f}",
+                       'điểm phần trăm', row['level'])
+        st.markdown('#### Tỷ lệ phàn nàn theo tháng')
         hien_bieu_do(months, row['baseline_rate'], row['level'])
 
     with st.container(border=True, key='tang2_so_lieu_thang'):
@@ -86,10 +100,11 @@ def hien_chi_tiet(ctx, row, mentions, key):
                         f"<td>{escape(count)}</td><td>{pct(month['complaint_rate'])}</td></tr>")
         st.markdown(
             '<table class="bang-xu-huong"><thead><tr><th scope="col">Tháng</th>'
-            '<th scope="col">Tiêu cực / Tổng</th><th scope="col">Tỷ lệ</th>'
+            '<th scope="col">Phàn nàn / Tổng</th><th scope="col">Tỷ lệ</th>'
             '</tr></thead><tbody>' + ''.join(rows) + '</tbody></table>', unsafe_allow_html=True,
         )
-        st.caption('Tỷ lệ tính trên tổng nhận xét của nhà hàng trong từng tháng.')
+        st.caption('Tỷ lệ tính trên tổng nhận xét của nhà hàng trong từng tháng; '
+                   'bản đăng trùng nội dung chỉ tính một lần.')
 
     with st.container(border=True, key='tang2_binh_luan_lien_quan'):
         hien_nhan_xet(ctx, row, months, mentions, key)
@@ -102,14 +117,15 @@ def hien_nhan_xet(ctx, row, months, mentions, key):
         options = [item['month'] for item in reversed(months)]
         month = chon(options, {m: thang_nam(m) for m in options}, 'Tháng của bình luận', key + '_thang')
     with kind_col:
-        kind = st.selectbox('Loại bình luận', ['Chỉ tiêu cực', 'Mọi bình luận có đề cập'],
+        kind = st.selectbox('Loại bình luận', ['Chỉ phàn nàn', 'Mọi bình luận có đề cập'],
                             key=key + '_loai')
     reader = ctx['t2']
     relevant = mentions.loc[mentions.review_month.eq(month)].set_index('review_id')
     labels = relevant['effective_label'].to_dict()
-    if kind == 'Chỉ tiêu cực':
+    problem = {'NEG', 'MIX'} if is_p_chart(row) else {'NEG'}
+    if kind == 'Chỉ phàn nàn':
         ids = (json.loads(row['negative_review_ids_json']) if month == row['month'] else
-               [rid for rid, label in labels.items() if label == 'NEG'])
+               [rid for rid, label in labels.items() if label in problem])
     else:
         ids = list(labels)
     if not ids:
@@ -122,7 +138,7 @@ def hien_nhan_xet(ctx, row, months, mentions, key):
     for rid in ids:
         review = reader.master[rid]
         text = review.get('review_text') or review['review_text_nlp']
-        label = 'NEG' if kind == 'Chỉ tiêu cực' else labels[rid]
+        label = labels.get(rid, 'NEG')
         color = {'NEG': 'red', 'MIX': 'orange', 'POS': 'green', 'NEU': 'blue'}[label]
         options[rid] = (f'**{nhan_van_ban(rid)}** · :{color}[**{label}**]  \n'
                         f'{nhan_van_ban(van_ban_ngan(text))}')
