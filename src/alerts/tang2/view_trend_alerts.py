@@ -48,7 +48,7 @@ def render_chart(rows, *, reference_rate=None):
         fields.append(('baseline_rate', '#c56a12'))
     else:
         y = ypos(reference_rate)
-        elements.append(f'<line x1="{left}" x2="{width-18}" y1="{y}" y2="{y}" stroke="#cf8b37" stroke-width="2" stroke-dasharray="6 4"><title>Trung bình các tháng trước: {pct(reference_rate)}</title></line>')
+        elements.append(f'<line x1="{left}" x2="{width-18}" y1="{y}" y2="{y}" stroke="#cf8b37" stroke-width="2" stroke-dasharray="6 4"><title>Mức thường dùng để so sánh: {pct(reference_rate)}</title></line>')
     for field, color in fields:
         prev = None
         for i, month in enumerate(months):
@@ -84,6 +84,25 @@ def problem_count(row):
     return row['count_problem'] if is_p_chart(row) and str(row.get('count_problem', '')) != '' else row['count_NEG']
 
 
+def baseline_display_rate(row):
+    """Mức thường đem ra so sánh, đúng con số mà kiểm định đã dùng.
+
+    baseline_rate là tỷ lệ thô của cửa sổ cơ sở nên có thể bằng 0 tuyệt đối (0/43),
+    hiển thị thành '0,0%' làm người đọc tưởng hệ thống không so với mốc nào cả.
+    Kiểm định nhị thức thật sự dùng p0 = (x_b + 0,5)/(n_b + 1) đã làm trơn Jeffreys,
+    lưu ở cột baseline_rate_smoothed. Phương pháp cũ không có cột này nên trả tỷ lệ thô.
+    """
+    smoothed = row.get('baseline_rate_smoothed') if hasattr(row, 'get') else None
+    if is_p_chart(row) and smoothed is not None and str(smoothed) != '':
+        return smoothed
+    return row['baseline_rate']
+
+
+def increase_display_pp(row):
+    """Mức tăng tính trên đúng mốc đang hiển thị, để ba thẻ số không lệch nhau."""
+    return 100 * (float(row['complaint_rate']) - float(baseline_display_rate(row)))
+
+
 def comparison_months(row):
     """Chỉ lấy các tháng thuộc phép so sánh đã tạo ra cảnh báo."""
     return [*json.loads(row['baseline_periods_json']), {
@@ -111,7 +130,8 @@ def alert_description(row):
         return (f"Tháng {month} có {problem_count(row)}/{row['review_count']} nhận xét phàn nàn "
                 f"về {row['aspect_name'].lower()} ({pct(row['complaint_rate'])}; gồm {row['count_NEG']} tiêu cực "
                 f"và {row['count_MIX']} vừa khen vừa chê). Mức thường của {row['baseline_months']} tháng trước là "
-                f"{pct(row['baseline_rate'])} ({row['baseline_problem_count']}/{row['baseline_review_count']}). "
+                f"{pct(baseline_display_rate(row))}, tính từ {row['baseline_problem_count']}/{row['baseline_review_count']} "
+                f"nhận xét và cộng thêm 0,5 phàn nàn (làm trơn Jeffreys) để không so với mốc 0 tuyệt đối. "
                 f"Nếu chất lượng vẫn giữ như mức thường, khả năng gặp từ {problem_count(row)} phàn nàn trở lên "
                 f"chỉ là {p_text(row['p_value'])} — {odds_text(row['p_value'])}.")
     return (f"Tháng {month} có {row['count_NEG']}/{row['review_count']} nhận xét tiêu cực "
@@ -153,7 +173,7 @@ def render_card(row, master=None, evidence=None):
     return f"""<details class="event {e(row['level'])}">
 <summary>{e(row['month'])} · {e(row['level_title'])} · So với {window} tháng trước</summary>
 <p>{e(alert_description(row))}</p>
-{render_chart(months, reference_rate=row['baseline_rate'])}
+{render_chart(months, reference_rate=baseline_display_rate(row))}
 <div class="scroll"><table><thead><tr><th>Tháng</th><th>Phàn nàn / tổng nhận xét</th><th>Tỷ lệ phàn nàn</th></tr></thead><tbody>{table}</tbody></table></div>
 {evidence_html}</details>"""
 

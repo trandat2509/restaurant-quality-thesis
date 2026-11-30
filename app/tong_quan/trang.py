@@ -5,7 +5,10 @@ import streamlit as st
 
 from dung_chung.bo_cuc import huy_hieu, thang_nam, the_so
 from ket_noi.trang_thai import ASPECT_NAMES, content_scope, monthly_scope, require_part
-from src.alerts.tang2.view_trend_alerts import comparison_months, empty_message, pct
+from src.alerts.tang2.view_trend_alerts import (
+    baseline_display_rate, comparison_months, empty_message, increase_display_pp, is_p_chart, pct,
+    problem_count,
+)
 from src.alerts.view_content_alerts import ten_su_co
 from tang_2.chi_tiet import hien_bieu_do
 
@@ -49,12 +52,16 @@ def hien_trang(ctx, filters, chuyen_muc):
                 left, middle, right = st.columns(3)
                 with left:
                     the_so('Tỷ lệ tháng cảnh báo', pct(row['complaint_rate']),
-                           f"{row['count_NEG']}/{row['review_count']} nhận xét", 'teal')
+                           f"{problem_count(row)}/{row['review_count']} nhận xét", 'teal')
                 with middle:
-                    the_so('Mốc tham chiếu', pct(row['baseline_rate']), f"{row['baseline_months']} tháng trước")
+                    the_so('Mốc tham chiếu', pct(baseline_display_rate(row)),
+                           f"{row['baseline_months']} tháng trước"
+                           + (' · đã làm trơn' if is_p_chart(row) else ''))
                 with right:
-                    the_so('Mức tăng', f"{float(row['increase_pp']):+.1f}", 'điểm phần trăm', row['level'])
-                hien_bieu_do(chains[0], row['baseline_rate'], row['level'])
+                    # Mức tăng tính trên đúng mốc đang hiển thị, nếu không ba thẻ số sẽ lệch nhau.
+                    tang = increase_display_pp(row) if is_p_chart(row) else float(row['increase_pp'])
+                    the_so('Mức tăng', f"{tang:+.1f}", 'điểm phần trăm', row['level'])
+                hien_bieu_do(chains[0], baseline_display_rate(row), row['level'])
                 target = (restaurant, row['aspect'], row['month'], int(row['baseline_months']))
                 st.button('Xem cảnh báo tầng 2 →', key='tong_quan_xem_xu_huong',
                           on_click=chuyen_muc, args=('Cảnh báo tầng 2',), kwargs={'trend': target})

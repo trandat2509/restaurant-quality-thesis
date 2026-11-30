@@ -12,7 +12,7 @@ from dung_chung.bo_cuc import (
 )
 from nhan_xet.chi_tiet import hien_bang_chung, hien_binh_luan_goc
 from src.alerts.tang2.view_trend_alerts import (
-    comparison_months, is_p_chart, odds_text, p_text, pct, problem_count,
+    baseline_display_rate, comparison_months, is_p_chart, odds_text, p_text, pct, problem_count,
 )
 
 
@@ -68,15 +68,17 @@ def hien_chi_tiet(ctx, row, mentions, key):
             f'{huy_hieu(row["level_title"], row["level"])}</div>', unsafe_allow_html=True,
         )
         st.caption(f"Tháng {thang_nam(row['month'])} so với {row['baseline_months']} tháng liền trước. "
-                   "Phàn nàn gồm nhận xét tiêu cực (NEG) và vừa khen vừa chê (MIX).")
+                   "Phàn nàn gồm nhận xét tiêu cực (NEG) và vừa khen vừa chê (MIX)."
+                   + (" Mức thường cộng thêm 0,5 phàn nàn (làm trơn Jeffreys) nên không bằng 0 tuyệt đối "
+                      "kể cả khi các tháng trước không có ai phàn nàn." if p_chart else ""))
         left, middle, right = st.columns(3)
         with left:
             the_so('Tỷ lệ tháng cảnh báo', pct(row['complaint_rate']),
                    f"{problem_count(row)}/{row['review_count']} nhận xét", 'teal')
         with middle:
             if p_chart:
-                the_so(f"Mức thường {row['baseline_months']} tháng trước", pct(row['baseline_rate']),
-                       f"{row['baseline_problem_count']}/{row['baseline_review_count']} nhận xét")
+                the_so(f"Mức thường {row['baseline_months']} tháng trước", pct(baseline_display_rate(row)),
+                       f"{row['baseline_problem_count']}/{row['baseline_review_count']} nhận xét · đã làm trơn")
             else:
                 the_so(f"Trung bình {row['baseline_months']} tháng trước", pct(row['baseline_rate']))
         with right:
@@ -87,7 +89,7 @@ def hien_chi_tiet(ctx, row, mentions, key):
                 the_so('Mức tăng so với trung bình', f"{float(row['increase_pp']):+.1f}",
                        'điểm phần trăm', row['level'])
         st.markdown('#### Tỷ lệ phàn nàn theo tháng')
-        hien_bieu_do(months, row['baseline_rate'], row['level'])
+        hien_bieu_do(months, baseline_display_rate(row), row['level'])
 
     with st.container(border=True, key='tang2_so_lieu_thang'):
         st.subheader('Số liệu từng tháng')
