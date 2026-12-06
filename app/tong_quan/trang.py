@@ -93,12 +93,12 @@ def hien_trang(ctx, filters, chuyen_muc):
                       args=('Cảnh báo tầng 1',), kwargs={'scope': scope, 'focus': 'aspect'})
 
         with right.container(border=True, key='tong_quan_a8'):
-            st.markdown('### Sự cố bất thường')
+            st.markdown('### Sự cố nghiêm trọng')
             if require_part(ctx, 't1'):
                 if not months:
                     st.info('Chưa có chuỗi xu hướng để tổng hợp.')
                 elif incidents.empty:
-                    st.info('Không có sự cố bất thường xảy ra.')
+                    st.info('Không có sự cố nghiêm trọng xảy ra.')
                 else:
                     names = sorted({name for codes in incidents.incident_types for name in ten_su_co(codes)})
                     st.markdown(f'<div class="dong-a8"><strong>{incidents.review_id.nunique():,} bình luận '

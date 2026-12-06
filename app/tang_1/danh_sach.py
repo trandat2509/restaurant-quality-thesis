@@ -1,4 +1,4 @@
-"""Danh sách chung cảnh báo khía cạnh và sự cố bất thường."""
+"""Danh sách chung cảnh báo khía cạnh và sự cố nghiêm trọng."""
 import streamlit as st
 
 from dung_chung.bo_cuc import chon, chon_binh_luan, nhan_van_ban, thang_nam, van_ban_ngan
@@ -55,7 +55,7 @@ def hien_trang(ctx, filters, controls):
     counts = reflections.groupby('review_id').size()
     labels = {}
     for row in matches.itertuples():
-        tags = [':red[**Sự cố bất thường · A8**]'] if row.has_a8 else []
+        tags = [':red[**Sự cố nghiêm trọng · A8**]'] if row.has_a8 else []
         count = counts.get(row.review_id, 0)
         if count:
             tags.append(f'{count} khía cạnh')

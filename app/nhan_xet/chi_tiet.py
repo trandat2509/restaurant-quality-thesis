@@ -57,7 +57,7 @@ def hien_su_co(review, incident_types, status, evidence, needs_review, *, show_r
     with st.container(border=True, key='the_su_co'):
         month = escape(thang_nam(review['review_month']))
         badge = huy_hieu('A8', 'red') if not show_review else ''
-        st.markdown(f'<div class="dau-the"><h4>Sự cố bất thường</h4>{badge}{state}'
+        st.markdown(f'<div class="dau-the"><h4>Sự cố nghiêm trọng</h4>{badge}{state}'
                     f'<span class="thang-binh-luan">{month}</span></div>', unsafe_allow_html=True)
         st.text(' · '.join(ten_su_co(incident_types)))
         if show_review:
