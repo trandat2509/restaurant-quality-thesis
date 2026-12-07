@@ -3,7 +3,7 @@ import streamlit as st
 
 from dung_chung.bo_cuc import chon, nhan_van_ban, thang_nam
 from ket_noi.trang_thai import dung, master_scope, monthly_scope, require_part
-from src.alerts.tang2.view_trend_alerts import empty_message, pct
+from src.alerts.tang2.view_trend_alerts import empty_message, increase_display_pp, is_p_chart, pct
 from tang_2.chi_tiet import hien_chi_tiet
 
 
@@ -26,7 +26,7 @@ def hien_trang(ctx, filters):
         labels[aspect] = (
             f"**{nhan_van_ban(event['aspect_name'])}**  \n"
             f":{tone}[**{nhan_van_ban(event['level_title'])}**] · "
-            f"**{pct(event['complaint_rate'])}** phàn nàn · **{float(event['increase_pp']):+.1f} điểm phần trăm** so với mức thường"
+            f"**{pct(event['complaint_rate'])}** phàn nàn · **{(increase_display_pp(event) if is_p_chart(event) else float(event['increase_pp'])):+.1f} điểm phần trăm** so với mức thường"
         )
 
     target = st.session_state.pop('tang2_muc_tieu', None)
