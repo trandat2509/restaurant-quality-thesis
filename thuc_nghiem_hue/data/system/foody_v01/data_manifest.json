@@ -1,0 +1,32 @@
+{
+  "created_at": "2026-12-09T16:33:55.376126+00:00",
+  "system_version": "foody_v01",
+  "corpus_rows": 763,
+  "labeled_rows": 0,
+  "train_rows": 3348,
+  "unlabeled_rows": 763,
+  "excluded_review_ids": [],
+  "training_dataset_sha256": "812c9e3dbbb23e9a3a85d099c704a7dbb1448ec23d50fa897a14aa62bd6a7917",
+  "training_set_source": "chép từ restaurant_quality_thesis/data/system/foody_v01 (không chứa nhận xét Huế)",
+  "output_sha256": {
+    "train_reviews.csv": "2e3e4e85bc7fc86a6be44678d35958ae995fd5d32fad658ee28179d2727ec618",
+    "reviews_master.csv": "31fe6635a4862cd85372d0ac64f1f9122c3ed27f8b7bbb2ae56281f4774a3e9a"
+  },
+  "label_policy": "Không có nhãn người; mọi cặp dùng nhãn mô hình",
+  "targets": [
+    "A1",
+    "A2",
+    "A3",
+    "A4",
+    "A5",
+    "A6",
+    "A7"
+  ],
+  "labels": [
+    "NONE",
+    "POS",
+    "NEU",
+    "NEG",
+    "MIX"
+  ]
+}

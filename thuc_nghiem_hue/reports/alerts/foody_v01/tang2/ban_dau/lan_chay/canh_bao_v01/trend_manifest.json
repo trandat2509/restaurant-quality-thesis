@@ -1,0 +1,149 @@
+{
+  "version": "foody_trend_alerts_v06_p_chart",
+  "layout_version": 3,
+  "status": "complete",
+  "created_at_utc": "2026-12-09T16:34:06.044179+00:00",
+  "run_id": "dbd5d0141df586e21db12686",
+  "directory_name": "canh_bao_v01",
+  "signature": {
+    "version": "foody_trend_alerts_v06_p_chart",
+    "policy": {
+      "method": "p_chart_exact_binomial",
+      "primary_period": "month",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "counting_unit": "text_group",
+      "problem_labels": [
+        "NEG",
+        "MIX"
+      ],
+      "primary_metric": "problem_rate",
+      "denominator": "all_units_of_restaurant_in_period",
+      "metrics": {
+        "problem_rate": "(NEG + MIX) / tất cả nhận xét của nhà hàng trong tháng, đếm theo nhóm văn bản",
+        "negative_among_mentions_rate": "(NEG + MIX) / nhận xét có đề cập khía cạnh — chỉ để tham khảo"
+      },
+      "baseline_window": 3,
+      "baseline_implementation": "pooled_previous_calendar_months",
+      "baseline_smoothing": "jeffreys_0.5",
+      "data_requirements": {
+        "require_closed_current_period": true,
+        "min_baseline_units": 10,
+        "min_problem_units_current": 3
+      },
+      "levels": {
+        "yellow": {
+          "max_p_value": 0.02275,
+          "sigma": 2
+        },
+        "red": {
+          "max_p_value": 0.00135,
+          "sigma": 3
+        }
+      },
+      "uncertainty": {
+        "wilson_z": 1.96,
+        "display_interval": true,
+        "affects_level": false
+      },
+      "model_confidence_filter": null,
+      "manual_labels_replace_predictions": true,
+      "label_selection": "confirmed_manual_else_model",
+      "baseline_windows": [
+        3
+      ],
+      "profile": "kiem_soat_ty_le_3_thang",
+      "profile_title": "Biểu đồ kiểm soát tỷ lệ phàn nàn: so tháng đang xét với mức thường gộp 3 tháng liền trước",
+      "temporary": false
+    },
+    "as_of": "2026-12-06T23:59:59.999999+07:00",
+    "system_manifest_sha256": "5471301cfcb8b8efb3b6b0d82eb6673b1eeb7f2f5f84be911cd5ec52fdaf94d8",
+    "master_sha256": "31fe6635a4862cd85372d0ac64f1f9122c3ed27f8b7bbb2ae56281f4774a3e9a",
+    "system_outputs_sha256": {
+      "aspect_inputs.csv": "4ea1fd733b7b48d1c2b48f492a34ef22feee31bcbcf9e4a7cf6a3c7d7269300b",
+      "a8_inputs.csv": "dad92022a03d22d6686bdc32c26f5f1adc75f2d711251465fa0383e336f1c6a9"
+    },
+    "builder_sha256": "630e71f2b0c4f6d065cf62a85509604fb092ac9526b39ef5460c0349224d2090",
+    "view_sha256": "96ffb4a7f2291d4a9a29de858bef2c6e46eed7e5f918afb0de93dfe6d029db9f",
+    "system_reader_sha256": "8264418cd8eaab9288cf2c92910c66becc0c4ffb13341305e536e995991dfc80",
+    "update_reader_sha256": "d93aa910570e39d82df1991fefe92a786934d0928de33552579055e5bea9cda8"
+  },
+  "summary": {
+    "method": "p_chart_exact_binomial",
+    "reviews": 763,
+    "excluded_future_reviews": 0,
+    "counting_unit": "text_group",
+    "text_group_units": 763,
+    "duplicate_reviews_merged": 0,
+    "restaurants": 122,
+    "observed_restaurant_months": 576,
+    "calendar_restaurant_months": 15042,
+    "coverage_eligible_restaurant_months": 0,
+    "eligible_restaurant_months": 0,
+    "eligible_restaurants": 0,
+    "eligible_aspect_comparisons": 0,
+    "aspect_metric_rows": 4032,
+    "alert_rows": 0,
+    "alert_restaurant_months": 0,
+    "alert_restaurants": 0,
+    "levels": {},
+    "alerts_by_aspect": {},
+    "expected_false_alerts_if_stable": {
+      "yellow_or_red": 0.0,
+      "red": 0.0
+    },
+    "coverage_statuses": {
+      "missing_baseline": 378,
+      "missing_current": 14344,
+      "insufficient_baseline": 198,
+      "open_period": 122
+    },
+    "model_coverage_ready": true,
+    "pending_model_reviews": 0,
+    "model_version": "phobert_foody_add",
+    "profile": "kiem_soat_ty_le_3_thang",
+    "temporary": false,
+    "as_of": "2026-12-06T23:59:59.999999+07:00",
+    "latest_review_month": "2023-10",
+    "latest_closed_month": "2026-11",
+    "latest_closed_month_alert_rows": 0,
+    "new_independent_model_evaluation": false,
+    "baseline_windows": [
+      3
+    ],
+    "eligible_window_comparisons": 0,
+    "alert_unique_events": 0,
+    "label_selection": "confirmed_manual_else_model",
+    "selected_label_sources": {
+      "model": 5341
+    },
+    "thresholds": {
+      "yellow_max_p": 0.02275,
+      "red_max_p": 0.00135,
+      "min_problem_units_current": 3,
+      "min_baseline_units": 10
+    },
+    "by_window": {
+      "3": {
+        "eligible_restaurant_months": 0,
+        "eligible_restaurants": 0,
+        "alert_rows": 0,
+        "alert_restaurants": 0,
+        "levels": {}
+      }
+    }
+  },
+  "output_sha256": {
+    "trend_coverage.csv": "7aa73b721777f4dd6efd2d4502a9669d00dd1fc06ef0888e51403429df05f47d",
+    "trend_metrics.csv": "4fa498f9bb822c12c6c0e65fb19317035d7ee1fdb9540772fb4eded7fd485403",
+    "trend_alerts.csv": "214e7642da3b5dd552d18de7953d9894c84a2ef351bb3b9c6785a97cad0c7ab5",
+    "trend_summary.json": "5171c4b1f53e922e2b7630b8c3b6820f3406b3b28a4c8428a05bc60b94e86bc9"
+  },
+  "report_directory": "reports/alerts/foody_v01/tang2/ban_dau/lan_chay/canh_bao_v01",
+  "report_sha256": {
+    "bao_cao_tang_2.txt": "38dd970247f079a45c02d2a496c61ccde812944c7dea4b656950cb904fcf4ead",
+    "demo_tang_2.html": "0759ae42fa690175cc89d70dea3d3098ad5b7edda5d4522f5f21105eb5fadb1c"
+  },
+  "recalculation_mode": "full_current_snapshot",
+  "model_retrained": false,
+  "predictions_generated": false
+}

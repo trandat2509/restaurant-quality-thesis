@@ -45,8 +45,10 @@ jobs:
 
           assert not app.exception, "Loi khi khoi dong"
 
-          for ten in list(app.sidebar.radio(key="dieu_huong").options):
-              app.sidebar.radio(key="dieu_huong").set_value(ten).run()
-              assert not app.exception, f"Loi tai trang: {ten}"
-              print(f"OK: {ten}")
+          for nhom in ("dieu_huong", "dieu_huong_hue"):
+              for ten in list(app.sidebar.radio(key=nhom).options):
+                  app.sidebar.radio(key=nhom).set_value(ten).run()
+                  assert not app.exception, f"Loi tai trang: {nhom} {ten}"
+                  assert not any("Chưa có kết quả" in x.value for x in app.info), f"Thieu ket qua: {nhom} {ten}"
+                  print(f"OK: {nhom} {ten}")
           PY

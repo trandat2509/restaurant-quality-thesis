@@ -143,14 +143,20 @@ blockquote.doan-bang-chung {
   letter-spacing: 0.075em;
   text-transform: uppercase;
 }
-[data-testid="stSidebar"] .st-key-dieu_huong [role="radiogroup"] { gap: 0.25rem; }
-[data-testid="stSidebar"] .st-key-dieu_huong label {
+[data-testid="stSidebar"] :is(.st-key-dieu_huong, .st-key-dieu_huong_hue) [role="radiogroup"] { gap: 0.25rem; }
+[data-testid="stSidebar"] :is(.st-key-dieu_huong, .st-key-dieu_huong_hue) label {
   padding: 0.48rem 0.58rem;
   border-radius: 8px;
 }
-[data-testid="stSidebar"] .st-key-dieu_huong label:has(input:checked) {
+[data-testid="stSidebar"] :is(.st-key-dieu_huong, .st-key-dieu_huong_hue) label:has(input:checked) {
   background: #d4ebe8;
   box-shadow: inset 3px 0 #0b7069;
+}
+/* Nhóm thực nghiệm Huế tách khỏi nhóm của kho chính. */
+[data-testid="stSidebar"] .st-key-dieu_huong_hue {
+  margin-top: 0.6rem;
+  padding-top: 1rem;
+  border-top: 1px solid #cbd9e3;
 }
 :is(.st-key-ho_so_nha_hang, .st-key-danh_sach_nha_hang, .st-key-chi_tiet_nha_hang,
     .st-key-danh_sach_canh_bao, .st-key-chi_tiet_canh_bao, .st-key-tang2_xu_huong,

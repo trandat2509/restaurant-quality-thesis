@@ -44,7 +44,7 @@ COT_KHIA_CANH = (
 )
 
 
-@st.cache_resource(show_spinner=False, max_entries=1)
+@st.cache_resource(show_spinner=False, max_entries=2)
 def _nap(root, token):
     root = Path(root)
     ctx = {'root': root, 'errors': {}, 'system': None, 't1': None, 't2': None,

@@ -1,0 +1,31 @@
+{
+  "status": "passed",
+  "summary": {
+    "reviews": 763,
+    "restaurants": 122,
+    "manual_reviews": 0,
+    "model_only_reviews": 763,
+    "aspect_pairs": 5341,
+    "manual_aspect_pairs": 0,
+    "model_aspect_pairs": 5341,
+    "pending_model_reviews": 0,
+    "pending_evidence_pairs": 2144,
+    "stored_model_evidence_pairs": 5341,
+    "a8_alerts": 3,
+    "a8_by_status": {
+      "CAN_XEM_XET": 3
+    },
+    "a8_rule_candidates": 3,
+    "a8_candidates_without_model_agreement": 0,
+    "a8_explicit_negative_reviews": 0,
+    "a8_unlabeled_reviews": 760,
+    "evidence_status_counts": {
+      "mixed_evidence_polarity_not_separated": 182,
+      "model_extracted_unverified": 1950,
+      "needs_review_no_evidence": 12,
+      "not_mentioned": 3197
+    },
+    "base_files_modified": false,
+    "model_retrained": false
+  }
+}

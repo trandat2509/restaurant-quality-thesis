@@ -12,3 +12,4 @@ reports/system/foody_v01/foody_base_add/** -text
 reports/alerts/foody_v01/tang1/foody_base_add/** -text
 reports/alerts/foody_v01/tang2/foody_base_add/** -text
 reports/system/foody_v01/foody_base_add/aspect_inputs.csv filter=lfs diff=lfs merge=lfs -text
+thuc_nghiem_hue/** -text

@@ -26,6 +26,14 @@ TRANG = {
     'Cảnh báo tầng 2': (hien_tang_2, 'Theo dõi diễn biến phàn nàn theo từng tháng.'),
 }
 TRANG_XU_HUONG = ('Tổng quan', 'Cảnh báo tầng 2')
+# Mỗi nguồn dữ liệu có một nhóm điều hướng riêng: khoá của nhóm và thư mục kết quả.
+KHO_CHINH = 'Kho dữ liệu chính'
+NGUON = {KHO_CHINH: ('dieu_huong', ROOT)}
+# Bản web đặt kết quả Huế trong dự án; trên máy thư mục này nằm cạnh dự án.
+for hue in (ROOT / 'thuc_nghiem_hue', ROOT.parent / 'thuc_nghiem_hue'):
+    if (hue / 'data/system/foody_v01/system_manifest.json').is_file():
+        NGUON['Thực nghiệm Huế'] = ('dieu_huong_hue', hue)
+        break
 
 
 def dat_lai_chuoi():
@@ -33,9 +41,19 @@ def dat_lai_chuoi():
         st.session_state.pop(key, None)
 
 
+def chon_nguon(nguon):
+    """Chọn trang ở nhóm này thì bỏ chọn ở nhóm kia."""
+    dat_lai_chuoi()
+    st.session_state['nguon_dang_xem'] = nguon
+    for ten, (key, _) in NGUON.items():
+        if ten != nguon:
+            st.session_state[key] = None
+
+
 def chuyen_muc(page, scope=None, focus=None, trend=None):
     dat_lai_chuoi()
-    st.session_state['dieu_huong'] = page
+    nguon = st.session_state.get('nguon_dang_xem', KHO_CHINH)
+    st.session_state[NGUON[nguon][0]] = page
     if scope and scope[1]:
         st.session_state['tang1_chuoi'] = scope
         st.session_state['tang1_thang'] = 'chuoi'
@@ -52,14 +70,18 @@ menu = st.sidebar.empty()
 with menu.container():
     st.markdown('### Cảnh báo nhà hàng')
     st.caption('Chất lượng dịch vụ')
-    page = st.radio('Điều hướng', list(TRANG), key='dieu_huong', on_change=dat_lai_chuoi)
+    for ten, (key, _) in NGUON.items():
+        st.radio('Điều hướng' if ten == KHO_CHINH else ten, list(TRANG), key=key,
+                 index=0 if ten == KHO_CHINH else None, on_change=chon_nguon, args=(ten,))
     if st.button('Làm mới dữ liệu'):
         _nap.clear()
         st.rerun()
 
+nguon = st.session_state.get('nguon_dang_xem', KHO_CHINH)
+page = st.session_state[NGUON[nguon][0]]
 view, description = TRANG[page]
-tieu_de(page, description)
-ctx = nap_du_lieu(ROOT)
+tieu_de(page if nguon == KHO_CHINH else f'{page} · {nguon}', description)
+ctx = nap_du_lieu(NGUON[nguon][1])
 if not require_part(ctx, 'system'):
     st.stop()
 

@@ -1,0 +1,80 @@
+{
+  "version": "foody_content_alerts_unified_v01",
+  "status": "complete",
+  "created_at_utc": "2026-12-09T16:34:02.182955+00:00",
+  "output_layout_version": 3,
+  "signature": {
+    "version": "foody_content_alerts_unified_v01",
+    "config_sha256": "9200076e0d39e35a292887fc2b81c24b91e20bb6995fc0fdab74144190fada3b",
+    "program_sha256": "8f55e7d372f94c1647c4896d1cdf641498acc67379fd9d0a545d309d3295ce46",
+    "system_manifest_sha256": "5471301cfcb8b8efb3b6b0d82eb6673b1eeb7f2f5f84be911cd5ec52fdaf94d8",
+    "system_outputs_sha256": {
+      "aspect_inputs.csv": "4ea1fd733b7b48d1c2b48f492a34ef22feee31bcbcf9e4a7cf6a3c7d7269300b",
+      "a8_inputs.csv": "dad92022a03d22d6686bdc32c26f5f1adc75f2d711251465fa0383e336f1c6a9"
+    },
+    "master_sha256": "31fe6635a4862cd85372d0ac64f1f9122c3ed27f8b7bbb2ae56281f4774a3e9a",
+    "system_reader_sha256": "8264418cd8eaab9288cf2c92910c66becc0c4ffb13341305e536e995991dfc80",
+    "update_reader_sha256": "d93aa910570e39d82df1991fefe92a786934d0928de33552579055e5bea9cda8",
+    "common_reader_sha256": "3664bc68c32e2cf6d9f04649dc2bafe2ed4ab7b1afba64785ad1de5a39a4bc41"
+  },
+  "summary": {
+    "input_aspect_pairs": 5341,
+    "aspect_reflections": 557,
+    "needs_manual_review": 560,
+    "a8_alerts": 3,
+    "total_alert_rows": 560,
+    "unique_reviews_with_alert": 366,
+    "by_aspect": {
+      "A1": 49,
+      "A2": 56,
+      "A3": 215,
+      "A4": 107,
+      "A5": 30,
+      "A6": 87,
+      "A7": 13
+    },
+    "aspect_sentiment_sources": {
+      "model": 557
+    },
+    "aspect_severity_counts": {
+      "unknown": 437,
+      "light": 114,
+      "serious": 6
+    },
+    "a8_by_status": {
+      "CAN_XEM_XET": 3
+    },
+    "review_reason_counts": {
+      "evidence_needs_review": 557,
+      "evidence_requires_context_review": 219,
+      "fragment_inside_word": 15,
+      "low_sentiment_confidence": 40,
+      "missing_evidence": 7,
+      "missing_or_unlocatable_evidence": 7,
+      "mixed_polarity_not_separated": 182,
+      "negated_or_ambiguous_context": 2,
+      "no_aspect_rule_matched_evidence": 209,
+      "sentiment_label_unverified": 557,
+      "small_sentiment_margin": 14,
+      "very_short_fragment": 65
+    },
+    "a8_explicit_negatives_excluded": 0,
+    "a8_new_detections_added": 0,
+    "tier2_built": false,
+    "model_retrained": false,
+    "independent_severity_accuracy_measured": false
+  },
+  "output_paths": {
+    "data": "reports/alerts/foody_v01/tang1/ban_dau/content_alerts.csv",
+    "report": "reports/alerts/foody_v01/tang1/ban_dau/kiem_tra_tang_1.md",
+    "manifest": "reports/alerts/foody_v01/tang1/ban_dau/content_run_manifest.json"
+  },
+  "output_sha256": {
+    "data": "b566720c5619bfac9beaa2f017f8a1810dad9d665e860af1dfd1952e8ce8980b",
+    "report": "775f2f2d0a51d300dbf1759936c7131d72026b5d741a26896e219b5234e462b1"
+  },
+  "severity_is_rule_suggestion": true,
+  "manual_labels_modified": false,
+  "model_retrained": false,
+  "tier2_built": false
+}
