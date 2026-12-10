@@ -50,13 +50,16 @@ def chon_nguon(nguon):
             st.session_state[key] = None
 
 
-def chuyen_muc(page, scope=None, focus=None, trend=None):
+def chuyen_muc(page, scope=None, focus=None, trend=None, month=None):
     dat_lai_chuoi()
     nguon = st.session_state.get('nguon_dang_xem', KHO_CHINH)
     st.session_state[NGUON[nguon][0]] = page
     if scope and scope[1]:
         st.session_state['tang1_chuoi'] = scope
         st.session_state['tang1_thang'] = 'chuoi'
+        st.session_state['tang1_khia_canh'] = ''
+    elif month is not None:
+        st.session_state['tang1_thang'] = month
         st.session_state['tang1_khia_canh'] = ''
     if focus:
         st.session_state['tang1_uu_tien'] = focus
@@ -71,7 +74,7 @@ with menu.container():
     st.markdown('### Cảnh báo nhà hàng')
     st.caption('Chất lượng dịch vụ')
     for ten, (key, _) in NGUON.items():
-        st.radio('Điều hướng' if ten == KHO_CHINH else ten, list(TRANG), key=key,
+        st.radio('Điều hướng' if ten == KHO_CHINH else f'**{ten}**', list(TRANG), key=key,
                  index=0 if ten == KHO_CHINH else None, on_change=chon_nguon, args=(ten,))
     if st.button('Làm mới dữ liệu'):
         _nap.clear()
@@ -107,7 +110,8 @@ if restaurant_id is None:
     st.stop()
 
 if page == 'Tổng quan':
-    view(ctx, filters, chuyen_muc)
+    # Dữ liệu Huế chưa đủ cho tầng 2 nên Tổng quan lấy cảnh báo tầng 1 của mọi tháng.
+    view(ctx, filters, chuyen_muc, gom_moi_thang=nguon != KHO_CHINH)
 elif page == 'Cảnh báo tầng 1':
     view(ctx, filters, controls)
 else:

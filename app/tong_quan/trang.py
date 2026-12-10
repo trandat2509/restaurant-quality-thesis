@@ -4,7 +4,7 @@ from html import escape
 import streamlit as st
 
 from dung_chung.bo_cuc import huy_hieu, thang_nam, the_so
-from ket_noi.trang_thai import ASPECT_NAMES, content_scope, monthly_scope, require_part
+from ket_noi.trang_thai import ASPECT_NAMES, content_scope, master_scope, monthly_scope, require_part
 from src.alerts.tang2.view_trend_alerts import (
     baseline_display_rate, comparison_months, empty_message, increase_display_pp, is_p_chart, pct,
     problem_count,
@@ -13,12 +13,18 @@ from src.alerts.view_content_alerts import ten_su_co
 from tang_2.chi_tiet import hien_bieu_do
 
 
-def hien_trang(ctx, filters, chuyen_muc):
+def hien_trang(ctx, filters, chuyen_muc, gom_moi_thang=False):
     restaurant = filters['restaurant']
     trends = monthly_scope(ctx, filters)
     chains = [comparison_months(row) for row in trends.to_dict('records')]
     months = tuple(sorted({item['month'] for chain in chains for item in chain}))
-    scope = (restaurant, months)
+    # Không có cảnh báo tầng 2 thì tổng hợp cảnh báo tầng 1 trên các tháng có nhận xét.
+    thay_the = gom_moi_thang and not months
+    if thay_the:
+        months = tuple(sorted(master_scope(ctx, filters).review_month.unique()))
+        mo_tang_1 = {'month': filters.get('start') or ''}
+    else:
+        mo_tang_1 = {'scope': (restaurant, months)}
     alerts = content_scope(ctx, {'restaurant': restaurant, 'months': months})
     reflections = incidents = alerts
     confirmed = pending = None
@@ -66,7 +72,10 @@ def hien_trang(ctx, filters, chuyen_muc):
                 st.button('Xem cảnh báo tầng 2 →', key='tong_quan_xem_xu_huong',
                           on_click=chuyen_muc, args=('Cảnh báo tầng 2',), kwargs={'trend': target})
 
-    if months:
+    if thay_the:
+        pham_vi = f"tháng {thang_nam(filters['start'])}" if filters.get('start') else 'tất cả các tháng có nhận xét'
+        st.caption(f'Chưa có cảnh báo tầng 2 · Hai khung dưới tổng hợp cảnh báo tầng 1 của {pham_vi}.')
+    elif months:
         st.caption('Hai khung dưới tổng hợp các tháng thuộc chuỗi xu hướng · '
                    + ', '.join(map(thang_nam, months)))
     with st.container(key='tong_quan_bo_sung'):
@@ -77,9 +86,10 @@ def hien_trang(ctx, filters, chuyen_muc):
                 if not months:
                     st.info('Chưa có chuỗi xu hướng để tổng hợp.')
                 elif reflections.empty:
-                    st.info('Không có phản ánh theo khía cạnh trong các chuỗi đang xét.')
+                    st.info('Không có phản ánh tiêu cực theo khía cạnh.' if thay_the else
+                            'Không có phản ánh theo khía cạnh trong các chuỗi đang xét.')
                 else:
-                    counts = reflections.groupby('aspect').review_id.nunique().nlargest(3)
+                    counts = reflections.groupby('aspect').review_id.nunique().nlargest(len(ASPECT_NAMES) if thay_the else 3)
                     maximum = int(counts.max())
                     bars = []
                     for aspect, count in counts.items():
@@ -90,7 +100,7 @@ def hien_trang(ctx, filters, chuyen_muc):
                     st.markdown('<div class="phan-anh">' + ''.join(bars) + '</div>',
                                 unsafe_allow_html=True)
             st.button('Xem chi tiết →', key='tong_quan_xem_khia_canh', on_click=chuyen_muc,
-                      args=('Cảnh báo tầng 1',), kwargs={'scope': scope, 'focus': 'aspect'})
+                      args=('Cảnh báo tầng 1',), kwargs={**mo_tang_1, 'focus': 'aspect'})
 
         with right.container(border=True, key='tong_quan_a8'):
             st.markdown('### Sự cố nghiêm trọng')
@@ -106,4 +116,4 @@ def hien_trang(ctx, filters, chuyen_muc):
                                 unsafe_allow_html=True)
                     st.caption(' · '.join(names))
             st.button('Xem chi tiết →', key='tong_quan_xem_a8', on_click=chuyen_muc,
-                      args=('Cảnh báo tầng 1',), kwargs={'scope': scope, 'focus': 'a8'})
+                      args=('Cảnh báo tầng 1',), kwargs={**mo_tang_1, 'focus': 'a8'})
